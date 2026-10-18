@@ -1,0 +1,237 @@
+# Registro de decisiones
+
+**Proyecto:** RAG sobre legislación nacional argentina
+
+**Inicio del registro:** 2026-10-15
+
+**Última actualización:** 2026-10-18
+
+Este archivo es continuo. Cada cambio relevante de corpus, representación, evaluación,
+recuperación, presupuesto o alcance debe quedar registrado con su evidencia y consecuencia.
+Cualquier modificación posterior del conjunto de evaluación congelado deberá agregarse como una
+nueva entrada, sin borrar la decisión anterior.
+
+## Presupuesto y plan inicial
+
+### Recursos conocidos
+
+- Entorno de ejecución objetivo: Google Colab con GPU Tesla T4.
+- VRAM observada: 15,64 GB.
+- Generador: `qwen3:8b` servido por Ollama.
+- Ventana configurada: `num_ctx=8192`.
+- Persistencia: artefactos pesados en Google Drive; código, notebooks limpios y documentación en
+  GitHub.
+- Corpus limpio de la primera corrida: 2.540.990 tokens, aproximadamente 310 ventanas de 8.192.
+- Unidad prevista para indexación: artículos; la primera corrida produjo 12.845 secciones.
+
+### Costos medidos hasta ahora
+
+| etapa | tiempo de pared | llamadas al LLM | observación |
+|---|---:|---:|---|
+| `00_auditoria_r3` | 284,4 s | 13 | Incluye preparación del modelo y cinco preguntas a libro cerrado. |
+| `01_documents` | 76,3 s | 0 | Limpieza, segmentación, validación y conteo de tokens. |
+
+### Plan de trabajo
+
+1. Cerrar la auditoría con lectura humana de diez documentos y documentar el corpus.
+2. Corregir y validar la segmentación antes de considerar estable `documents.jsonl`.
+3. Crear la evaluación solo con identificadores de sección definitivos y congelarla antes de
+   observar resultados de recuperación.
+4. Implementar y comparar recuperación sobre el mismo conjunto congelado.
+5. Construir respuestas fundamentadas con citas y presupuesto de tokens verificado.
+6. Medir conversación y memoria manteniendo explícito el reparto de la ventana.
+
+Las Etapas 1 y 2 son obligatorias. La prioridad experimental posterior será llegar a la Etapa 5,
+porque allí se mide el reparto entre contexto recuperado e historial. Las Etapas 6 y 7 se decidirán
+según el tiempo medido, la VRAM y el beneficio conceptual. Esto no implica reducir el corpus.
+
+## Decisiones
+
+### D-001 · Elegir R3: legislación nacional argentina
+
+**Fecha:** 2026-10-15
+
+**Estado:** vigente
+
+**Decisión.** Usar `legalize-ar` como fuente de textos y las relaciones de InfoLEG como fuente de
+modificatorias.
+
+**Motivo.** El corpus tiene identificadores jurídicos explícitos, estructura por artículo,
+relaciones entre normas y un componente temporal real. Permite evaluar no solo similitud textual,
+sino también vigencia y confusión entre una norma y sus reformas.
+
+**Costo aceptado.** Los metadatos de vigencia no son confiables, los encabezados varían y el
+historial de reformas tiene cobertura desigual. Estas dificultades forman parte del experimento y
+deben medirse, no ocultarse.
+
+### D-002 · Fijar las fuentes por contenido y no por “última versión”
+
+**Fecha:** 2026-10-15
+
+**Estado:** vigente
+
+**Decisión.** Fijar `legalize-ar` en el commit
+`3d2450b5c09aafcdd59a085360a5c7ec19b65205` y el ZIP de modificatorias por SHA-256
+`f4f46774e30ba8400a533ee64fa92566d82e23117c03535afd8db3f7c6bdbb2c`.
+
+**Motivo.** Las fuentes cambian y la URL de InfoLEG puede servir contenido nuevo sin cambiar de
+nombre. Además, las fechas de commits de `legalize-ar` representan publicaciones jurídicas y no
+permiten identificar de forma segura cuál fue la descarga usada.
+
+**Consecuencia.** Una actualización futura del corpus será una nueva versión experimental y
+deberá generar nuevos hashes y una entrada adicional en este registro.
+
+### D-003 · Mantener el subconjunto completo de 282 normas
+
+**Fecha:** 2026-10-15
+
+**Estado:** vigente
+
+**Decisión.** Conservar las seis normas centrales más todas sus modificatorias presentes en
+`legalize-ar`. No achicar el corpus después de conocer su tamaño.
+
+**Motivo.** Las modificatorias son los vecinos confundibles que vuelven significativa la
+evaluación. Quitarlas facilitaría artificialmente la recuperación y eliminaría parte del problema
+jurídico que se quiere estudiar.
+
+**Alternativa descartada.** Elegir solo las seis normas centrales o una muestra pequeña de
+modificatorias.
+
+**Costo aceptado.** 2.540.990 tokens limpios, documentos de hasta 317.174 tokens y unas 12.845
+secciones en la primera corrida. El corpus no entra en contexto y exige recuperación.
+
+### D-004 · Definir documento como norma y sección como artículo
+
+**Fecha:** 2026-10-15
+
+**Estado:** en revisión
+
+**Decisión.** Representar cada norma como un `Document` y cada artículo como una sección. Usar el
+`identifier` de la fuente como `doc_id` y derivar `section_id` del documento, bloque y número de
+artículo.
+
+**Motivo.** Los usuarios y las respuestas jurídicas citan normas y artículos. Esa unidad mantiene
+trazabilidad y permite construir claves de evaluación comprensibles.
+
+**Problema abierto.** Los anexos, los reinicios de numeración y los artículos citados dentro de
+otro artículo hacen que una expresión regular simple no sea suficiente. La decisión conceptual se
+mantiene, pero su implementación debe corregirse.
+
+### D-005 · Limpiar conservando identificadores y contenido jurídico
+
+**Fecha:** 2026-10-15
+
+**Estado:** vigente, pendiente de nueva validación
+
+**Decisión.** Unir líneas artificialmente cortadas, retirar markup y navegación, conservar el texto
+visible de los enlaces y normalizar los ordinales `°`/`º`.
+
+**Motivo.** El texto visible de un enlace suele ser el nombre de una norma citada y es útil para
+BM25 y para responder. En cambio, la URL y los enlaces internos de navegación no son contenido
+jurídico relevante.
+
+**Evidencia.** La limpieza redujo 9.565.796 caracteres crudos a 9.235.053 y 131.435 párrafos a
+45.210. La lectura humana de diez documentos todavía debe confirmar que las reglas no destruyen
+estructura ni unen contenido que debería permanecer separado.
+
+### D-006 · No confiar en `status` ni en `last_updated`
+
+**Fecha:** 2026-10-15
+
+**Estado:** vigente
+
+**Decisión.** Conservar los campos originales para trazabilidad, pero derivar una primera señal de
+vigencia desde `observaciones` y las notas de reforma del cuerpo. Tratar `1900-01-01` como dato
+faltante.
+
+**Motivo.** Todas las 31.326 normas aparecen como `in_force`, aunque 1.148 se contradicen en
+`observaciones`; 24.548 usan `1900-01-01` como fecha de relleno. En el subconjunto se detectaron 30
+desacuerdos de vigencia.
+
+**Límite.** La regla automática no constituye interpretación jurídica y puede fallar ante
+derogaciones parciales o relaciones no expresadas en el texto. La recuperación deberá exponer la
+fuente y la fecha, no presentar la señal derivada como certeza legal.
+
+### D-007 · No eliminar automáticamente los casi duplicados
+
+**Fecha:** 2026-10-15
+
+**Estado:** vigente
+
+**Decisión.** Medir similitud, pero no marcar ni borrar automáticamente documentos por superar un
+umbral léxico.
+
+**Motivo.** Un texto ordenado y una ley, o dos reformas similares, pueden ser intercambiables para
+una consulta y diferentes para otra. La vigencia y la fecha pueden importar más que la similitud.
+
+**Evidencia.** La primera corrida detectó ocho pares con Jaccard ≥ 0,5 o contención ≥ 0,8. No se
+asignó ningún `duplicate_of` automáticamente.
+
+### D-008 · Considerar provisoria la primera salida de la Etapa 1
+
+**Fecha:** 2026-10-18
+
+**Estado:** vigente
+
+**Decisión.** No usar todavía el hash
+`8f10b7b4dd36dcda4b3124aff98d1df8691806c6ddda656826bf893950348af2` para crear o congelar la
+evaluación.
+
+**Motivo.** La validación encontró cuatro normas sin artículos, 348 números duplicados dentro de
+un bloque, los artículos 762 y 1536 ausentes en el CCyC y una sección `art-1` cuyo texto comienza
+en el artículo 673. Además, una sección estimada en 81.557 tokens es incompatible con la unidad
+conceptual elegida.
+
+**Siguiente prueba.** Aislar ejemplos mínimos de cada forma de encabezado, diferenciar índices de
+contenido de artículos reales, detectar citas internas sin abrir secciones y verificar cobertura
+1–2671 del anexo del CCyC. Regenerar el artefacto y comparar las métricas antes/después.
+
+### D-009 · Separar código reproducible, resultados pesados y evidencia ejecutada
+
+**Fecha:** 2026-10-18
+
+**Estado:** vigente
+
+**Decisión.** Mantener en GitHub notebooks limpios y documentación; guardar los artefactos pesados
+en `MyDrive/projecto_rag/artifacts`; conservar aparte copias de los notebooks ejecutados para la
+entrega final.
+
+**Motivo.** Evita subir salidas grandes o tokens secretos, permite reproducir desde Colab y protege
+los resultados ante el reinicio de la máquina virtual.
+
+**Repositorio de trabajo.** `https://github.com/lourdesMV/Proyecto-RAG.git`, con el repositorio del
+curso configurado como `upstream`.
+
+### D-010 · Posponer la Etapa 2 hasta estabilizar los identificadores
+
+**Fecha:** 2026-10-18
+
+**Estado:** vigente
+
+**Decisión.** No redactar ni congelar todavía los ítems de evaluación.
+
+**Motivo.** Los `gold_section_ids` dependen de la segmentación. Corregirla después de congelar la
+evaluación obligaría a editar el conjunto congelado o dejaría referencias inválidas.
+
+**Condición de salida.** La Etapa 2 puede empezar cuando la cobertura del CCyC y las pruebas de
+secciones sean satisfactorias, `documents.jsonl` valide y su hash definitivo quede registrado.
+
+## Uso de IA
+
+Se usó un asistente de IA para explicar el enunciado, organizar el repositorio, revisar las
+métricas impresas por los notebooks y redactar esta primera versión de `corpus_card.md` y
+`decision_log.md`. Las cifras provienen de las ejecuciones guardadas de los notebooks y se
+contrastaron con el enunciado.
+
+La IA **no** cuenta como la persona que debe leer los diez documentos crudos de principio a fin.
+Esa tarea permanece pendiente. Tampoco se han generado todavía ítems de evaluación, guiones de
+conversación ni sondas de memoria. Si se usa IA para redactarlos, cada ítem deberá identificarse y
+ser verificado por una persona, tal como exige el assignment.
+
+## Pendientes inmediatos
+
+- [ ] Leer de principio a fin los diez documentos seleccionados por la auditoría y registrar los
+  hallazgos en esta bitácora y en `corpus_card.md`.
+- [ ] Corregir el parser de artículos con pruebas de regresión.
+- [ ] Regenerar `documents.jsonl` y registrar el nuevo hash y las nuevas métricas.
+- [ ] Crear, revisar humanamente y congelar la evaluación de la Etapa 2.
