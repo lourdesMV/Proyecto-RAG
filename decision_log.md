@@ -131,8 +131,9 @@ BM25 y para responder. En cambio, la URL y los enlaces internos de navegación n
 jurídico relevante.
 
 **Evidencia.** La limpieza redujo 9.565.796 caracteres crudos a 9.235.053 y 131.435 párrafos a
-45.210. La lectura humana de diez documentos todavía debe confirmar que las reglas no destruyen
-estructura ni unen contenido que debería permanecer separado.
+45.210. La lectura humana de diez documentos confirmó que deben preservarse con especial cuidado
+las estructuras internas, los anexos, los incisos y los artículos reproducidos por normas
+modificatorias; el detalle se conserva en `revision_10_documentos.md`.
 
 ### D-006 · No confiar en `status` ni en `last_updated`
 
@@ -216,22 +217,40 @@ evaluación obligaría a editar el conjunto congelado o dejaría referencias inv
 **Condición de salida.** La Etapa 2 puede empezar cuando la cobertura del CCyC y las pruebas de
 secciones sean satisfactorias, `documents.jsonl` valide y su hash definitivo quede registrado.
 
+### D-011 · Cerrar la revisión humana de diez documentos crudos
+
+**Fecha:** 2026-10-18
+
+**Estado:** completada
+
+**Decisión.** Dar por cumplida la lectura integral y verificación manual de los diez documentos
+seleccionados por la auditoría con semilla fija.
+
+**Evidencia.** El grupo leyó cada archivo completo, comprobó su estructura y registró los hallazgos
+en [`revision_10_documentos.md`](revision_10_documentos.md). La revisión confirmó casos de normas
+modificatorias que reproducen artículos ajenos, incisos que no deben convertirse en secciones
+independientes y otros patrones que el parser debe tratar explícitamente.
+
+**Consecuencia.** La lectura humana de la Etapa 0 queda cerrada. Los defectos encontrados pasan a
+ser requisitos y casos de prueba para corregir la segmentación de la Etapa 1 antes de regenerar y
+congelar `documents.jsonl`.
+
 ## Uso de IA
 
-Se usó un asistente de IA para explicar el enunciado, organizar el repositorio, revisar las
-métricas impresas por los notebooks y redactar esta primera versión de `corpus_card.md` y
-`decision_log.md`. Las cifras provienen de las ejecuciones guardadas de los notebooks y se
-contrastaron con el enunciado.
+Usamos un asistente de IA como apoyo para explicar el enunciado, organizar el repositorio, revisar
+las métricas impresas por los notebooks y redactar esta primera versión de `corpus_card.md` y
+`decision_log.md`. Las cifras provienen de las ejecuciones guardadas de los notebooks y las
+contrastamos con el enunciado.
 
-La IA **no** cuenta como la persona que debe leer los diez documentos crudos de principio a fin.
-Esa tarea permanece pendiente. Tampoco se han generado todavía ítems de evaluación, guiones de
-conversación ni sondas de memoria. Si se usa IA para redactarlos, cada ítem deberá identificarse y
-ser verificado por una persona, tal como exige el assignment.
+La IA **no** reemplazó la lectura humana de los diez documentos crudos: el grupo leyó y verificó
+los archivos completos y registró el resultado en `revision_10_documentos.md`. Tampoco generamos
+todavía ítems de evaluación, guiones de conversación ni sondas de memoria. Si usamos IA para
+redactarlos, identificaremos cada ítem y lo verificaremos manualmente, tal como exige el assignment.
 
 ## Pendientes inmediatos
 
-- [ ] Leer de principio a fin los diez documentos seleccionados por la auditoría y registrar los
-  hallazgos en esta bitácora y en `corpus_card.md`.
+- [x] Leer de principio a fin los diez documentos seleccionados por la auditoría y registrar los
+  hallazgos en esta bitácora, en `corpus_card.md` y en `revision_10_documentos.md`.
 - [ ] Corregir el parser de artículos con pruebas de regresión.
 - [ ] Regenerar `documents.jsonl` y registrar el nuevo hash y las nuevas métricas.
 - [ ] Crear, revisar humanamente y congelar la evaluación de la Etapa 2.

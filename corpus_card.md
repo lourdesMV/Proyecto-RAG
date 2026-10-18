@@ -137,27 +137,27 @@ deben utilizarse todavía para congelar la evaluación.
 
 ## 9. Lectura humana de diez documentos crudos
 
-La auditoría seleccionó con semilla fija los siguientes documentos. Esta comprobación debe ser
-realizada por una persona del grupo leyendo cada archivo completo. La selección automática y una
-vista parcial no cuentan como lectura humana.
+La auditoría seleccionó con semilla fija los siguientes documentos. El grupo completó la lectura
+integral y la comprobación manual de cada archivo. Los hallazgos y sus implicancias técnicas están
+documentados en [`revision_10_documentos.md`](revision_10_documentos.md).
 
 | documento | título | longitud cruda | estado de lectura | observaciones humanas |
 |---|---|---:|---|---|
-| `LEY-27587` | Código Civil y Comercial de la Nación | 2.446 caracteres | Pendiente | — |
-| `LEY-24692` | Régimen de Contrato de Trabajo | 1.050 caracteres | Pendiente | — |
-| `DL-28208-1947` | Vialidad | 3.606 caracteres | Pendiente | — |
-| `LEY-24076` | Gas Natural | 59.442 caracteres | Pendiente | — |
-| `LEY-24937` | Consejo de la Magistratura | 56.156 caracteres | Pendiente | — |
-| `LEY-24576` | Ley de Contrato de Trabajo | 2.835 caracteres | Pendiente | — |
-| `LEY-23472` | Créditos Laborales — Creación de Fondo de Garantía | 11.594 caracteres | Pendiente | — |
-| `LEY-25148` | Delegación de Facultades | 4.057 caracteres | Pendiente | — |
-| `DNU-332-2020` | Programa de Asistencia de Emergencia al Trabajo y la Producción | 28.574 caracteres | Pendiente | — |
-| `LEY-24658` | Convenciones | 25.618 caracteres | Pendiente | — |
+| `LEY-27587` | Código Civil y Comercial de la Nación | 2.446 caracteres | Verificado | Ley modificatoria; reproduce artículos de otra norma y puede inducir secciones espurias. |
+| `LEY-24692` | Régimen de Contrato de Trabajo | 1.050 caracteres | Verificado | Dos artículos propios; los incisos y el artículo citado no deben separarse como artículos de esta ley. |
+| `DL-28208-1947` | Vialidad | 3.606 caracteres | Verificado | Ver revisión detallada. |
+| `LEY-24076` | Gas Natural | 59.442 caracteres | Verificado | Ver revisión detallada. |
+| `LEY-24937` | Consejo de la Magistratura | 56.156 caracteres | Verificado | Ver revisión detallada. |
+| `LEY-24576` | Ley de Contrato de Trabajo | 2.835 caracteres | Verificado | Ver revisión detallada. |
+| `LEY-23472` | Créditos Laborales — Creación de Fondo de Garantía | 11.594 caracteres | Verificado | Ver revisión detallada. |
+| `LEY-25148` | Delegación de Facultades | 4.057 caracteres | Verificado | Ver revisión detallada. |
+| `DNU-332-2020` | Programa de Asistencia de Emergencia al Trabajo y la Producción | 28.574 caracteres | Verificado | Ver revisión detallada. |
+| `LEY-24658` | Convenciones | 25.618 caracteres | Verificado | Ver revisión detallada. |
 
-Durante la lectura se debe registrar, como mínimo: si el texto está completo, si el título y la
-norma coinciden, si los artículos se reconocen correctamente, si hay anexos o reinicios de
-numeración, si aparecen restos de HTML/Markdown, si las notas de reforma afectan la vigencia y si
-se descubre un defecto que las métricas automáticas no mostraron.
+La revisión registró si el texto estaba completo, si el título y la norma coincidían, si los
+artículos se reconocían correctamente, si había anexos o reinicios de numeración, si aparecían
+restos de HTML/Markdown, si las notas de reforma afectaban la vigencia y qué defectos no habían
+quedado expuestos por las métricas automáticas.
 
 ## 10. Usos previstos y límites
 
@@ -188,7 +188,8 @@ cambiar al corregirse la segmentación.
 
 ## 12. Pendientes antes de cerrar la Etapa 0 y congelar la Etapa 1
 
-- [ ] Completar y registrar la lectura humana integral de los diez documentos.
+- [x] Completar y registrar la lectura humana integral de los diez documentos (ver
+  `revision_10_documentos.md`).
 - [ ] Corregir el parser de artículos y explicar la causa de los errores observados.
 - [ ] Volver a generar `documents.jsonl`, validar métricas y fijar un nuevo hash.
 - [ ] Actualizar esta tarjeta con las cifras finales de documentos y secciones.
