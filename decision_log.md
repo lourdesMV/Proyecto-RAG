@@ -4,7 +4,7 @@
 
 **Inicio del registro:** 2026-10-15
 
-**Última actualización:** 2026-10-18
+**Última actualización:** 2026-10-19
 
 Este archivo es continuo. Cada cambio relevante de corpus, representación, evaluación,
 recuperación, presupuesto o alcance debe quedar registrado con su evidencia y consecuencia.
@@ -21,15 +21,16 @@ nueva entrada, sin borrar la decisión anterior.
 - Ventana configurada: `num_ctx=8192`.
 - Persistencia: artefactos pesados en Google Drive; código, notebooks limpios y documentación en
   GitHub.
-- Corpus limpio de la primera corrida: 2.540.990 tokens, aproximadamente 310 ventanas de 8.192.
-- Unidad prevista para indexación: artículos; la primera corrida produjo 12.845 secciones.
+- Corpus limpio final: 2.540.750 tokens, aproximadamente 310 ventanas de 8.192.
+- Unidad estructural: artículos; la corrida final produjo 12.716 secciones, de las cuales 12.408
+  son artículos detectados.
 
 ### Costos medidos hasta ahora
 
 | etapa | tiempo de pared | llamadas al LLM | observación |
 |---|---:|---:|---|
 | `00_auditoria_r3` | 284,4 s | 13 | Incluye preparación del modelo y cinco preguntas a libro cerrado. |
-| `01_documents` | 76,3 s | 0 | Limpieza, segmentación, validación y conteo de tokens. |
+| `01_documents` | 76,6 s | 0 | Limpieza, segmentación, validación y conteo de tokens. |
 
 ### Plan de trabajo
 
@@ -97,14 +98,14 @@ jurídico que se quiere estudiar.
 **Alternativa descartada.** Elegir solo las seis normas centrales o una muestra pequeña de
 modificatorias.
 
-**Costo aceptado.** 2.540.990 tokens limpios, documentos de hasta 317.174 tokens y unas 12.845
-secciones en la primera corrida. El corpus no entra en contexto y exige recuperación.
+**Costo aceptado.** 2.540.750 tokens limpios, documentos de hasta 317.174 tokens y 12.716
+secciones en la corrida final. El corpus no entra en contexto y exige recuperación.
 
 ### D-004 · Definir documento como norma y sección como artículo
 
 **Fecha:** 2026-10-15
 
-**Estado:** en revisión
+**Estado:** vigente y validada
 
 **Decisión.** Representar cada norma como un `Document` y cada artículo como una sección. Usar el
 `identifier` de la fuente como `doc_id` y derivar `section_id` del documento, bloque y número de
@@ -113,15 +114,19 @@ artículo.
 **Motivo.** Los usuarios y las respuestas jurídicas citan normas y artículos. Esa unidad mantiene
 trazabilidad y permite construir claves de evaluación comprensibles.
 
-**Problema abierto.** Los anexos, los reinicios de numeración y los artículos citados dentro de
-otro artículo hacen que una expresión regular simple no sea suficiente. La decisión conceptual se
-mantiene, pero su implementación debe corregirse.
+**Implementación validada.** El parser final separa anexos y reinicios en bloques, reconoce
+variantes de puntuación y sufijos, y evita abrir una sección nueva para los artículos ajenos que
+una norma modificatoria reproduce. Los diez documentos revisados y otros casos límite del corpus
+se convirtieron en pruebas de regresión.
+
+**Límite aceptado.** Algunas secciones estructurales exceden la ventana del modelo. La Etapa 3 las
+subdividirá en chunks sin cambiar los identificadores de documento y sección fijados acá.
 
 ### D-005 · Limpiar conservando identificadores y contenido jurídico
 
 **Fecha:** 2026-10-15
 
-**Estado:** vigente, pendiente de nueva validación
+**Estado:** vigente y validada
 
 **Decisión.** Unir líneas artificialmente cortadas, retirar markup y navegación, conservar el texto
 visible de los enlaces y normalizar los ordinales `°`/`º`.
@@ -130,8 +135,8 @@ visible de los enlaces y normalizar los ordinales `°`/`º`.
 BM25 y para responder. En cambio, la URL y los enlaces internos de navegación no son contenido
 jurídico relevante.
 
-**Evidencia.** La limpieza redujo 9.565.796 caracteres crudos a 9.235.053 y 131.435 párrafos a
-45.210. La lectura humana de diez documentos confirmó que deben preservarse con especial cuidado
+**Evidencia.** La limpieza final redujo 9.565.796 caracteres crudos a 9.234.411 y 131.435 párrafos
+a 45.236. La lectura humana de diez documentos confirmó que deben preservarse con especial cuidado
 las estructuras internas, los anexos, los incisos y los artículos reproducidos por normas
 modificatorias; el detalle se conserva en `revision_10_documentos.md`.
 
@@ -146,8 +151,8 @@ vigencia desde `observaciones` y las notas de reforma del cuerpo. Tratar `1900-0
 faltante.
 
 **Motivo.** Todas las 31.326 normas aparecen como `in_force`, aunque 1.148 se contradicen en
-`observaciones`; 24.548 usan `1900-01-01` como fecha de relleno. En el subconjunto se detectaron 30
-desacuerdos de vigencia.
+`observaciones`; 24.548 usan `1900-01-01` como fecha de relleno. En el subconjunto final se
+detectaron 27 desacuerdos de vigencia.
 
 **Límite.** La regla automática no constituye interpretación jurídica y puede fallar ante
 derogaciones parciales o relaciones no expresadas en el texto. La recuperación deberá exponer la
@@ -172,7 +177,7 @@ asignó ningún `duplicate_of` automáticamente.
 
 **Fecha:** 2026-10-18
 
-**Estado:** vigente
+**Estado:** superada el 2026-10-19 por la corrida final
 
 **Decisión.** No usar todavía el hash
 `8f10b7b4dd36dcda4b3124aff98d1df8691806c6ddda656826bf893950348af2` para crear o congelar la
@@ -183,9 +188,11 @@ un bloque, los artículos 762 y 1536 ausentes en el CCyC y una sección `art-1` 
 en el artículo 673. Además, una sección estimada en 81.557 tokens es incompatible con la unidad
 conceptual elegida.
 
-**Siguiente prueba.** Aislar ejemplos mínimos de cada forma de encabezado, diferenciar índices de
-contenido de artículos reales, detectar citas internas sin abrir secciones y verificar cobertura
-1–2671 del anexo del CCyC. Regenerar el artefacto y comparar las métricas antes/después.
+**Resultado.** Convertimos los defectos anteriores en pruebas. La corrida final recuperó la
+cobertura numérica 1–2.671 del Anexo I del CCyC, redujo los duplicados dentro de bloque de 348 a
+105, dejó tres documentos sin artículos por razones explicadas de la fuente y redujo el mayor
+artículo estimado a 19.629 tokens. El defecto de contenido de `LEY-26994#anexoi/art-1` no se
+inventó ni ocultó: quedó registrado en `source_issues`.
 
 ### D-009 · Separar código reproducible, resultados pesados y evidencia ejecutada
 
@@ -207,15 +214,15 @@ curso configurado como `upstream`.
 
 **Fecha:** 2026-10-18
 
-**Estado:** vigente
+**Estado:** cumplida el 2026-10-19
 
 **Decisión.** No redactar ni congelar todavía los ítems de evaluación.
 
 **Motivo.** Los `gold_section_ids` dependen de la segmentación. Corregirla después de congelar la
 evaluación obligaría a editar el conjunto congelado o dejaría referencias inválidas.
 
-**Condición de salida.** La Etapa 2 puede empezar cuando la cobertura del CCyC y las pruebas de
-secciones sean satisfactorias, `documents.jsonl` valide y su hash definitivo quede registrado.
+**Condición de salida cumplida.** La cobertura del CCyC y las pruebas de secciones son
+satisfactorias, `documents.jsonl` valida y el hash definitivo quedó registrado en D-012.
 
 ### D-011 · Cerrar la revisión humana de diez documentos crudos
 
@@ -235,12 +242,39 @@ independientes y otros patrones que el parser debe tratar explícitamente.
 ser requisitos y casos de prueba para corregir la segmentación de la Etapa 1 antes de regenerar y
 congelar `documents.jsonl`.
 
+### D-012 · Cerrar la Etapa 1 y fijar la versión del corpus
+
+**Fecha:** 2026-10-19
+
+**Estado:** completada
+
+**Decisión.** Dar por estable la representación documental producida por `01_documents.ipynb` y
+usarla como base de la evaluación de la Etapa 2.
+
+**Evidencia.** La corrida completa terminó con estado `ok`, sin llamadas al LLM ni errores. El
+archivo `documents.jsonl` validó contra `schema.Document` con 282 documentos, 12.716 secciones y
+9.234.411 caracteres. Las pruebas de regresión verificaron los diez documentos revisados, los 22
+artículos del DNU 332/2020, los 22 artículos del anexo de la Ley 24.658, los 8 artículos de la Ley
+9.667 y la cobertura numérica 1–2.671 del Anexo I del Código Civil y Comercial.
+
+**Versión fijada.** El hash del corpus final es
+`d7b5354303d2f1c19bc3fa039e71630fe5f7a84f9b4d3c75f6e387b944d0c3b1`. El artefacto y su
+manifiesto se guardan en `MyDrive/projecto_rag/artifacts/full/`.
+
+**Limitaciones aceptadas.** Tres fuentes no contienen artículos utilizables y cinco documentos
+tienen problemas expresamente registrados en `source_issues`. La sección corrupta
+`LEY-26994#anexoi/art-1` no se usará como evidencia gold. Las secciones que exceden la ventana se
+subdividirán recién en la Etapa 3.
+
+**Consecuencia.** Los `doc_id` y `section_id` quedan fijados para redactar, verificar y congelar la
+evaluación. Cualquier cambio posterior en limpieza, subconjunto o segmentación requiere un nuevo
+hash y una nueva entrada en este registro.
+
 ## Uso de IA
 
-Usamos un asistente de IA como apoyo para explicar el enunciado, organizar el repositorio, revisar
-las métricas impresas por los notebooks y redactar esta primera versión de `corpus_card.md` y
+Usamos un asistente de IA como apoyo para explicar el enunciado, organizar el repositorio y redactar/actualizar `corpus_card.md` y
 `decision_log.md`. Las cifras provienen de las ejecuciones guardadas de los notebooks y las
-contrastamos con el enunciado.
+contrastamos con el enunciado y con nuestras revisiones del corpus.
 
 La IA **no** reemplazó la lectura humana de los diez documentos crudos: el grupo leyó y verificó
 los archivos completos y registró el resultado en `revision_10_documentos.md`. Tampoco generamos
@@ -251,6 +285,7 @@ redactarlos, identificaremos cada ítem y lo verificaremos manualmente, tal como
 
 - [x] Leer de principio a fin los diez documentos seleccionados por la auditoría y registrar los
   hallazgos en esta bitácora, en `corpus_card.md` y en `revision_10_documentos.md`.
-- [ ] Corregir el parser de artículos con pruebas de regresión.
-- [ ] Regenerar `documents.jsonl` y registrar el nuevo hash y las nuevas métricas.
+- [x] Corregir el parser de artículos con pruebas de regresión.
+- [x] Regenerar `documents.jsonl` y registrar el nuevo hash y las nuevas métricas.
+- [x] Cerrar la Etapa 1 y fijar los identificadores contra el hash final.
 - [ ] Crear, revisar humanamente y congelar la evaluación de la Etapa 2.

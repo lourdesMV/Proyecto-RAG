@@ -1,8 +1,8 @@
 # Corpus Card · Legislación nacional argentina
 
-**Estado:** borrador de la Etapa 0
+**Estado:** versión consolidada al cierre de la Etapa 1
 
-**Última actualización:** 2026-10-18
+**Última actualización:** 2026-10-19
 
 **Corpus del menú:** R3 · Legislación nacional argentina (`legalize-ar` + InfoLEG)
 
@@ -63,8 +63,10 @@ modificatorias listadas/presentes. La unión, eliminando repeticiones, produce *
 - **`section_id`:** combinación estable del documento, bloque y artículo, por ejemplo
   `LEY-24240#art-40bis`. Los anexos y reinicios de numeración necesitan bloques separados.
 
-Esta definición todavía está en revisión: las pruebas del primer parser revelaron errores de
-segmentación que deben corregirse antes de congelar los documentos o escribir la evaluación.
+La implementación final distingue artículos propios de artículos ajenos reproducidos por una
+norma modificatoria, admite las variantes de encabezado comprobadas en el corpus y conserva los
+anexos o reinicios de numeración en bloques separados. Los casos observados durante la lectura
+humana quedaron convertidos en pruebas de regresión que se ejecutan antes de escribir el corpus.
 
 ## 5. Tamaño medido
 
@@ -73,11 +75,11 @@ segmentación que deben corregirse antes de congelar los documentos o escribir l
 | Normas disponibles en la fuente completa | 31.326 |
 | Documentos en el subconjunto | 282 |
 | Tokens del texto crudo (`qwen3:8b`) | 2.732.869 |
-| Caracteres después de la limpieza | 9.235.053 |
-| Tokens después de la limpieza (`qwen3:8b`) | 2.540.990 |
+| Caracteres después de la limpieza | 9.234.411 |
+| Tokens después de la limpieza (`qwen3:8b`) | 2.540.750 |
 | Ventanas equivalentes de 8.192 tokens | aproximadamente 310 |
-| Secciones generadas en la primera corrida | 12.845 |
-| Encabezados de artículo detectados | 12.542 |
+| Secciones finales | 12.716 |
+| Artículos detectados | 12.408 |
 | Tokens por documento: mediana | 2.770 |
 | Tokens por documento: percentil 90 | 19.089 |
 | Tokens del documento más largo | 317.174 |
@@ -90,50 +92,60 @@ secciones son, por lo tanto, necesarias.
 
 | propiedad | evidencia medida | consecuencia y etapa que la paga |
 |---|---|---|
-| 1. ¿La respuesta está ahí? | En general sí y en español. Sin embargo, `LEY-340` es principalmente un índice de enlaces y en el primer corte faltaron artículos del CCyC. | Etapa 1 debe verificar cobertura; Etapa 2 no debe crear preguntas cuya respuesta no esté realmente en el corpus. |
+| 1. ¿La respuesta está ahí? | En general sí y en español. La cobertura numérica final del Anexo I del CCyC es 1–2.671 sin huecos, pero `LEY-340` es principalmente un índice y algunas fuentes consolidadas omiten o corrompen contenido. | Etapa 2 no debe crear preguntas cuya respuesta no esté realmente en el corpus ni usar como evidencia las secciones marcadas como defectuosas. |
 | 2. ¿El texto está limpio? | No. El 90,6% de los 131.435 párrafos crudos tiene menos de 80 caracteres; hay 1.840 enlaces a InfoLEG, 134 enlaces internos de navegación y markup partido. | Etapa 1 une líneas, elimina sintaxis de enlaces conservando sus etiquetas, limpia markup y normaliza espacios y ordinales. |
 | 3. ¿Tiene estructura? | Sí, pero se observaron 313 formas distintas de encabezado de artículo, anexos, reinicios y números repetidos. | Etapa 1 necesita un parser tolerante y pruebas de cobertura; Etapa 3 recuperará principalmente artículos. |
 | 4. ¿Tiene identificadores estables? | Sí. Los 31.326 `identifier` son únicos, coinciden con los nombres de archivo y tienen `infoleg_id` único. | Se conservan como `doc_id`; los artículos reciben identificadores derivados y reproducibles. |
-| 5. ¿Los metadatos son correctos? | No. Las 31.326 normas declaran `status: in_force`; 1.148 contradicen ese estado en `observaciones`. `last_updated` vale `1900-01-01` en 24.548 casos. En el subconjunto hay 30 desacuerdos de vigencia sobre 282 normas. | Etapa 1 deriva vigencia y conserva el dato original; Etapas 3 y 6 deberán filtrar o priorizar por vigencia y fecha. |
+| 5. ¿Los metadatos son correctos? | No. Las 31.326 normas declaran `status: in_force`; 1.148 contradicen ese estado en `observaciones`. `last_updated` vale `1900-01-01` en 24.548 casos. En el subconjunto final hay 27 desacuerdos de vigencia sobre 282 normas. | Etapa 1 deriva vigencia y conserva el dato original; Etapas 3 y 6 deberán filtrar o priorizar por vigencia y fecha. |
 | 6. ¿Cambia o tiene versiones? | Sí. Las fuentes se actualizan periódicamente y el historial reconstruido no tiene la misma calidad para todas las normas. | Etapa 1 fija commit y hash; Etapa 2 debe anotar versión/fecha cuando la respuesta dependa del tiempo. |
 | 7. ¿Se puede evaluar? | Sí. Los números de norma y artículo permiten claves verificables; las modificatorias permiten consultas temporales y vecinos difíciles. | Etapa 2 construirá ítems con `gold_section_ids`, evidencia textual y verificación humana antes de congelarlos. |
 | 8. ¿Cuán similares son los documentos? | La similitud es alta entre textos ordenados, modificatorias y normas con títulos repetidos. Se detectaron ocho pares con Jaccard ≥ 0,5 o contención ≥ 0,8. | Etapa 3 comparará recuperación léxica/densa, prefijos y reranking; la evaluación debe aceptar conjuntos de evidencia cuando corresponda. |
 
-## 7. Limpieza aplicada en la primera versión
+## 7. Limpieza aplicada
 
-La primera versión de `01_documents.ipynb`:
+La versión final de `01_documents.ipynb`:
 
 1. une líneas cortadas por la conversión HTML→Markdown sin atravesar estructuras jurídicas;
 2. retira la sintaxis Markdown de los enlaces pero conserva el texto identificador de la norma;
 3. elimina índices de navegación y enlaces de “Antecedentes Normativos”;
 4. retira markup después de reconstruir líneas partidas;
-5. normaliza Unicode a NFC y `°` a `º` cuando funciona como ordinal numérico;
-6. conserva trazabilidad hacia la norma y su fuente.
+5. elimina residuos de exportación de Word;
+6. repara encabezados de artículo partidos o pegados cuando el patrón es inequívoco;
+7. normaliza Unicode a NFC y `°` a `º` cuando funciona como ordinal numérico;
+8. conserva trazabilidad hacia la norma y su fuente.
 
-La limpieza redujo el texto de 9.565.796 a 9.235.053 caracteres y de 131.435 a 45.210 párrafos.
-Estas cifras describen la primera corrida y deberán actualizarse si cambia el parser.
+La limpieza redujo el texto de 9.565.796 a 9.234.411 caracteres y de 131.435 a 45.236 párrafos.
+No intentamos que todos los textos se vieran diferentes: preservamos el contenido jurídico y
+modificamos solamente su representación. Las normas que ya venían limpias cambian poco; los
+artículos reproducidos por una modificatoria permanecen en el texto, aunque no abren una sección
+propia.
 
 ## 8. Defectos conocidos y riesgos
 
-- El primer parser produjo **348 números de artículo duplicados dentro de un bloque** y detectó
-  **33 bloques renumerados**.
-- Cuatro normas no produjeron ningún artículo.
-- En el anexo del Código Civil y Comercial faltaron los números 762 y 1536.
-- La sección identificada como artículo 1 del CCyC comenzó con texto del artículo 673, evidencia de
-  un error de corte grave.
-- La estimación de hasta 81.557 tokens para una sección indica que algunas secciones absorbieron
-  contenido que debía dividirse.
-- `LEY-340` no contiene el cuerpo completo esperado, sino principalmente un índice de enlaces.
-- El campo de vigencia de la fuente no es confiable. La regla basada en `observaciones` mejora el
-  dato, pero no reemplaza una interpretación jurídica completa ni resuelve toda derogación
-  parcial.
+- El parser final registra **105 números de artículo repetidos dentro de un bloque** y **29 bloques
+  renumerados**. No los elimina: agrega un sufijo estable cuando es necesario y conserva la señal
+  para poder revisarla.
+- Tres documentos no producen artículos. `DEC-1795-2014` es solo un decreto de promulgación;
+  `DNU-27-2018` conserva capítulos y notas de derogación, pero no su articulado; `LEY-340` es
+  principalmente un índice temático. Estos casos están identificados en `source_issues`.
+- El Anexo I del Código Civil y Comercial cubre todos los números de 1 a 2.671, incluidos 762 y
+  1536. Sin embargo, la fuente fijada coloca texto del artículo 1.673 bajo el encabezado del
+  artículo 1. La sección `LEY-26994#anexoi/art-1` se conserva y se marca como corrupta; no se usará
+  como evidencia gold.
+- La sección estructural más grande es el preámbulo sin articulado de `DNU-27-2018`, estimado en
+  27.374 tokens. El artículo más grande se estima en 19.629 tokens. La Etapa 3 deberá subdividir
+  estas secciones en chunks compatibles con la ventana, sin cambiar sus ids estructurales.
+- El campo de vigencia de la fuente no es confiable. La regla basada en `observaciones` contempla
+  fechas numéricas y fechas escritas en castellano, pero no reemplaza una interpretación jurídica
+  completa ni resuelve toda derogación parcial.
 - Ocho pares casi duplicados fueron detectados, pero ninguno se marcó automáticamente como
   `duplicate_of`: textos parecidos pueden representar versiones o normas jurídicamente distintas.
 - Un clon superficial no ofrece una historia completa y uniforme para responder qué decía una
   norma en una fecha pasada.
 
-Por estos defectos, el `documents.jsonl` y su hash de la primera corrida son **provisorios** y no
-deben utilizarse todavía para congelar la evaluación.
+Aceptamos estas limitaciones como propiedades documentadas de la fuente. El `documents.jsonl`
+final valida contra `schema.Document`, sus identificadores quedan fijados y puede utilizarse para
+construir y congelar la evaluación de la Etapa 2.
 
 ## 9. Lectura humana de diez documentos crudos
 
@@ -181,16 +193,24 @@ los casos sensibles a vigencia requieren verificación contra la fuente oficial.
 - Modelo generador previsto: `qwen3:8b`.
 - Ventana configurada: `num_ctx=8192`.
 - Artefactos pesados: Google Drive, `projecto_rag/artifacts`.
-- Hash del primer `documents.jsonl`: `8f10b7b4dd36dcda4b3124aff98d1df8691806c6ddda656826bf893950348af2`.
+- Documentos finales: 282.
+- Secciones finales: 12.716.
+- Hash del `documents.jsonl` final:
+  `d7b5354303d2f1c19bc3fa039e71630fe5f7a84f9b4d3c75f6e387b944d0c3b1`.
+- Manifiesto: `documents.jsonl.manifest.json`, generado junto al corpus en Google Drive.
 
-El hash anterior se conserva como registro de la primera corrida, no como versión final: debe
-cambiar al corregirse la segmentación.
+El hash identifica la versión del corpus contra la cual se deberá congelar la evaluación. Si se
+modifica la limpieza, la segmentación o el subconjunto, tendremos que generar un nuevo hash y
+registrar la decisión antes de continuar los experimentos.
 
-## 12. Pendientes antes de cerrar la Etapa 0 y congelar la Etapa 1
+## 12. Cierre de las Etapas 0 y 1
 
 - [x] Completar y registrar la lectura humana integral de los diez documentos (ver
   `revision_10_documentos.md`).
-- [ ] Corregir el parser de artículos y explicar la causa de los errores observados.
-- [ ] Volver a generar `documents.jsonl`, validar métricas y fijar un nuevo hash.
-- [ ] Actualizar esta tarjeta con las cifras finales de documentos y secciones.
-- [ ] Recién entonces crear y congelar el conjunto de evaluación de la Etapa 2.
+- [x] Corregir el parser de artículos y convertir los errores observados en pruebas de regresión.
+- [x] Regenerar `documents.jsonl`, validar sus 282 documentos y fijar el hash final.
+- [x] Actualizar esta tarjeta con las cifras finales, las limitaciones y los defectos de fuente.
+- [x] Estabilizar los `doc_id` y `section_id` que usará la evaluación.
+
+Con estas condiciones cumplidas damos por cerradas las Etapas 0 y 1. El siguiente paso es crear,
+revisar humanamente y congelar el conjunto de evaluación de la Etapa 2 contra el hash final.
