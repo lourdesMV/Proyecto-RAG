@@ -274,7 +274,7 @@ hash y una nueva entrada en este registro.
 
 **Fecha:** 2026-10-20
 
-**Estado:** en revisión
+**Estado:** cumplida el 2026-10-20; ver D-014
 
 **Decisión.** Generar con asistencia de IA un primer borrador completo de los tres conjuntos de la
 Etapa 2 y reservar el congelamiento hasta que el grupo revise cada fila contra el corpus.
@@ -296,6 +296,100 @@ ejecuta el chequeo de contaminación y corre una recuperación BM25 de diagnóst
 archivos, resuelva las observaciones del notebook, genere `eval/FROZEN.json` y lo commitee antes de
 calcular resultados de la Etapa 3.
 
+### D-014 · Corregir, verificar y congelar la evaluación
+
+**Fecha:** 2026-10-20
+
+**Estado:** congelada y verificada; falta commitear `eval/` con `FROZEN.json`
+
+**Decisión.** Corregir el borrador de D-013, verificarlo fila por fila contra el corpus y
+congelarlo con `schema.freeze_eval` antes de calcular cualquier resultado de la Etapa 3.
+
+**Problemas del borrador y correcciones.** Un segundo asistente de IA revisó el borrador y
+propuso las correcciones. El grupo las revisó y aprobó, y después pidió agregar las comparaciones
+entre versiones viejas y nuevas de un artículo, que faltaban.
+
+| problema | corrección |
+|---|---|
+| Casi no había preguntas sobre las normas centrales: 0 de Contrato de Trabajo, 0 de Sociedades, 1 del Código Civil y Comercial. | Nuevas preguntas y un diálogo de Trabajo, una pregunta de Sociedades, preguntas y un diálogo del CCyC. |
+| `identifier` preguntaba el número de una ley, que el modelo sabe de memoria, con gold en el preámbulo. | Las 6 preguntas nombran ahora un artículo exacto (14 bis y 42 CN, 2560 CCyC, 245 y 150 LCT, 1 LGS). |
+| `metadata` eran solo fechas de sanción o promulgación. | 4 reemplazadas por preguntas de vigencia: Código de Vélez derogado, ley 27.077, teletrabajo y Fondo de Garantía derogados desde el 1/1/2027. |
+| No había preguntas que compararan un artículo con su versión modificada. | 5 preguntas nuevas (`st-037` a `st-041`) y un turno nuevo en `dlg-010`, descriptos abajo. |
+| `out_of_corpus` eran leyes enteras ausentes, no casos adyacentes. | 2 reemplazadas por artículos inexistentes de normas presentes (art. 2700 del CCyC, art. 130 CN). |
+| Preguntas que copiaban la redacción del artículo. | 8 reescritas con lenguaje coloquial. |
+| `st-005` tenía veredicto "no" pese a las excepciones del art. 5 de la ley 25.326. | Pasó a pregunta abierta, sin veredicto. |
+| `dlg-010` (tarjetas de crédito) dependía de artículos afectados por el DNU 70/2023, difíciles de verificar. | Reemplazado por un diálogo de la Ley de Contrato de Trabajo. |
+
+**Hallazgo: el texto vigente de la LCT está repartido entre tres documentos.**
+
+- `LEY-20744` contiene el texto original de 1974 (`reform_quality: bootstrap-only`), con otra
+  numeración: su art. 245 trata de la huelga y las vacaciones están en el art. 164.
+- `DEC-390-1976` contiene el texto ordenado de 1976, el que se cita hoy, pero sin actualizar: su
+  art. 245 conserva el mínimo de dos meses y el tope de tres salarios mínimos.
+- El art. 245 **vigente** está en el art. 51 de la ley 27.802 (B.O. 06/03/2026, vigente desde su
+  publicación según su art. 217): mínimo de un mes, tope sobre el promedio del convenio colectivo y
+  piso del 67%. Lo mismo pasa con el art. 20 (pluspetición, art. 10 de la ley 27.802) y con el
+  art. 2 (ámbito: "servicio doméstico" pasa a ser "personal de casas particulares", art. 1 de la
+  ley 27.802).
+
+Consecuencias para la evaluación. Las preguntas que valen para las dos versiones llevan el gold
+como **conjunto** (`st-022` y `dlg-010` turnos 3-4: `DEC-390-1976#anexo1/art-245` + `LEY-27802#art-51`).
+Las preguntas de comparación apuntan a una sola versión y forman pares:
+
+| ítem | versión | gold | clave |
+|---|---|---|---|
+| `st-037` | nueva | `LEY-27802#art-51` | mínimo de un mes |
+| `st-038` | vieja | `DEC-390-1976#anexo1/art-245` | dos meses |
+| `st-039` | nueva | `LEY-27802#art-10` | "sobreestimación de los créditos" |
+| `st-040` | nota de sustitución | `LEY-24240#art-4` + `LEY-27250` | ley 27.250 |
+| `st-041` | vieja | `DEC-390-1976#anexo1/art-2` | "servicio doméstico" |
+| `dlg-010` turno 5 | nueva | `LEY-27802#art-51` (+ texto viejo) | ¿cambió con la reforma? → sí |
+
+Se comprobó que la clave de `st-037` no aparece en el texto viejo y la de `st-038` no aparece en
+el nuevo, así que la contención distingue las dos versiones. Un sistema que solo recupere la norma
+central responde la versión vieja: es exactamente el caso "fiel al pasaje equivocado" de la
+Etapa 4.
+
+**Conjunto congelado.** 41 preguntas individuales (18 `topical`, 6 `identifier`, 13 `metadata`, 4
+`out_of_corpus`; 8 `dev` y 33 `test`), 11 diálogos con 50 turnos y 5 escenarios con 29 sondas (5
+por habilidad, salvo `preference`, con 4). 45 filas tienen `expected_verdict`. El gold es un
+conjunto en 3 de las 37 preguntas con respuesta y en 7 de los 48 turnos con respuesta. El escenario
+nuevo `scn-005` usa la fecha simulada de la sesión para cambiar la ley aplicable (teletrabajo
+derogado desde el 1/1/2027).
+
+**Controles previos al congelamiento.**
+
+- `schema.validate_eval` contra el `documents.jsonl` final: 0 errores y 0 avisos. El corpus usado
+  para congelar se reconstruyó con `01_documents.ipynb` en otra máquina y dio el mismo hash
+  `d7b5354303d2f1c19bc3fa039e71630fe5f7a84f9b4d3c75f6e387b944d0c3b1`.
+- La clave de respuesta de cada ítem respondible aparece en el texto de al menos una de sus
+  secciones gold.
+- Contaminación, con stemming en español: fuera de la categoría `identifier`, ningún ítem comparte
+  5 o más palabras consecutivas con su sección gold. Antes de corregir había un ítem marcado
+  (`dlg-004`, turno 1) y tres preguntas con 86-100% de vocabulario compartido (`st-006`, `st-011`,
+  `st-015`); después, entre 7% y 30%. `st-022` comparte "artículo 245 de la Ley de Contrato de
+  Trabajo" con la ley 27.802, que es lo esperado en una pregunta de identificador.
+- BM25 de diagnóstico (solo léxico, hit@5 de sección): `topical` 5/18, `identifier` 5/6,
+  `metadata` 8/13; 18/37 en total. Que BM25 no se acerque al techo en las preguntas temáticas
+  indica que no copian la redacción del corpus. Que sí lo haga en `identifier` es lo esperado,
+  porque esas preguntas nombran el artículo. Este número es un diagnóstico de la vara, no un
+  resultado de la Etapa 3.
+
+**Huellas.** `eval/FROZEN.json`: `single_turn.jsonl` `4318cd8e…`, `dialogues.jsonl` `6d684910…`,
+`scenarios.jsonl` `032d1c64…`, corpus `d7b53543…`. El conjunto se congeló tres veces el mismo día,
+siempre antes de calcular cualquier resultado, así que ningún número quedó invalidado: (1) con 36
+preguntas y 49 turnos; (2) agregando las comparaciones viejo/nuevo; (3) registrando en `notes` la
+verificación humana de esas comparaciones. Solo la tercera vale.
+
+**Verificación humana.** El grupo leyó cada fila junto al texto de su artículo gold en una planilla
+de revisión y aprobó el conjunto el 2026-10-20, incluidas las 5 preguntas de comparación y los
+turnos 3-5 de `dlg-010`. Cada fila lo indica en `notes`. Pendiente: registrar quién revisó cada
+bloque en la tabla de responsables de `revision_etapa_2.md`.
+
+**Consecuencia.** A partir de acá, cualquier edición de `eval/` es una nueva entrada de este
+registro, y todo resultado calculado antes de esa edición se vuelve a correr o se descarta.
+`schema.load_eval(..., documents_path=...)` rechaza un conjunto o un corpus modificados.
+
 ## Uso de IA
 
 Usamos un asistente de IA como apoyo para explicar el enunciado, organizar el repositorio,
@@ -304,10 +398,11 @@ preguntas, diálogos y escenarios de la Etapa 2. Las cifras provienen de las eje
 los notebooks y las contrastamos con el enunciado y con nuestras revisiones del corpus.
 
 La IA **no** reemplazó la lectura humana de los diez documentos crudos: el grupo leyó y verificó
-los archivos completos y registró el resultado en `revision_10_documentos.md`. En la Etapa 2, cada
-fila generada está identificada como borrador asistido y permanece pendiente de verificación
-humana contra el corpus, tal como exige el assignment. No se congeló el conjunto ni se calculó
-ningún resultado reportable antes de esa revisión.
+los archivos completos y registró el resultado en `revision_10_documentos.md`. En la Etapa 2, todas
+las preguntas, diálogos y sondas fueron redactados por asistentes de IA: un primer borrador (D-013)
+y una revisión con correcciones y ampliaciones (D-014). Cada fila lo indica en `notes`. El grupo
+verificó cada fila contra el texto de su artículo gold, tal como exige el assignment. No se calculó
+ningún resultado reportable antes del congelamiento.
 
 ## Pendientes inmediatos
 
@@ -317,5 +412,8 @@ ningún resultado reportable antes de esa revisión.
 - [x] Regenerar `documents.jsonl` y registrar el nuevo hash y las nuevas métricas.
 - [x] Cerrar la Etapa 1 y fijar los identificadores contra el hash final.
 - [x] Crear el borrador asistido de los tres conjuntos de la Etapa 2.
-- [ ] Revisar humanamente cada pregunta, turno, respuesta guionada, reescritura y sonda.
-- [ ] Ejecutar contaminación y BM25, resolver observaciones y congelar `eval/FROZEN.json`.
+- [x] Revisar humanamente cada pregunta, turno, respuesta guionada, reescritura y sonda.
+- [x] Ejecutar contaminación y BM25, resolver observaciones y congelar `eval/FROZEN.json`.
+- [x] Verificar las 5 preguntas de comparación (`st-037` a `st-041`) y el turno 5 de `dlg-010`.
+- [ ] Registrar quién revisó cada bloque en `revision_etapa_2.md`.
+- [ ] Commitear `eval/` junto con `FROZEN.json` antes de calcular resultados de la Etapa 3.
