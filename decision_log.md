@@ -270,16 +270,44 @@ subdividirán recién en la Etapa 3.
 evaluación. Cualquier cambio posterior en limpieza, subconjunto o segmentación requiere un nuevo
 hash y una nueva entrada en este registro.
 
+### D-013 · Preparar un borrador asistido de la evaluación sin congelarlo
+
+**Fecha:** 2026-10-20
+
+**Estado:** en revisión
+
+**Decisión.** Generar con asistencia de IA un primer borrador completo de los tres conjuntos de la
+Etapa 2 y reservar el congelamiento hasta que el grupo revise cada fila contra el corpus.
+
+**Motivo.** El grupo prefirió partir de una propuesta amplia y corregirla en conjunto. Congelar el
+borrador antes de esa revisión convertiría cada corrección humana en una modificación formal del
+benchmark y obligaría a invalidar resultados posteriores.
+
+**Borrador generado.** Se prepararon 36 preguntas individuales (18 `topical`, 6 `identifier`, 8
+`metadata` y 4 `out_of_corpus`), 10 diálogos con 44 turnos y 4 escenarios con 24 sondas. Hay 8
+preguntas `dev` y 28 `test`; las seis habilidades de memoria aparecen cuatro veces cada una.
+
+**Trazabilidad.** Todas las filas generadas llevan una nota de asistencia. Los `gold` fueron
+contrastados automáticamente contra el `documents.jsonl` fijado y se documentaron las revisiones
+pendientes en `revision_etapa_2.md`. El notebook `02_eval_set.ipynb` vuelve a validar los ids,
+ejecuta el chequeo de contaminación y corre una recuperación BM25 de diagnóstico.
+
+**Condición de salida.** La decisión quedará cumplida cuando el grupo revise y apruebe los tres
+archivos, resuelva las observaciones del notebook, genere `eval/FROZEN.json` y lo commitee antes de
+calcular resultados de la Etapa 3.
+
 ## Uso de IA
 
-Usamos un asistente de IA como apoyo para explicar el enunciado, organizar el repositorio y redactar/actualizar `corpus_card.md` y
-`decision_log.md`. Las cifras provienen de las ejecuciones guardadas de los notebooks y las
-contrastamos con el enunciado y con nuestras revisiones del corpus.
+Usamos un asistente de IA como apoyo para explicar el enunciado, organizar el repositorio,
+redactar/actualizar `corpus_card.md` y `decision_log.md` y preparar el primer borrador de las
+preguntas, diálogos y escenarios de la Etapa 2. Las cifras provienen de las ejecuciones guardadas de
+los notebooks y las contrastamos con el enunciado y con nuestras revisiones del corpus.
 
 La IA **no** reemplazó la lectura humana de los diez documentos crudos: el grupo leyó y verificó
-los archivos completos y registró el resultado en `revision_10_documentos.md`. Tampoco generamos
-todavía ítems de evaluación, guiones de conversación ni sondas de memoria. Si usamos IA para
-redactarlos, identificaremos cada ítem y lo verificaremos manualmente, tal como exige el assignment.
+los archivos completos y registró el resultado en `revision_10_documentos.md`. En la Etapa 2, cada
+fila generada está identificada como borrador asistido y permanece pendiente de verificación
+humana contra el corpus, tal como exige el assignment. No se congeló el conjunto ni se calculó
+ningún resultado reportable antes de esa revisión.
 
 ## Pendientes inmediatos
 
@@ -288,4 +316,6 @@ redactarlos, identificaremos cada ítem y lo verificaremos manualmente, tal como
 - [x] Corregir el parser de artículos con pruebas de regresión.
 - [x] Regenerar `documents.jsonl` y registrar el nuevo hash y las nuevas métricas.
 - [x] Cerrar la Etapa 1 y fijar los identificadores contra el hash final.
-- [ ] Crear, revisar humanamente y congelar la evaluación de la Etapa 2.
+- [x] Crear el borrador asistido de los tres conjuntos de la Etapa 2.
+- [ ] Revisar humanamente cada pregunta, turno, respuesta guionada, reescritura y sonda.
+- [ ] Ejecutar contaminación y BM25, resolver observaciones y congelar `eval/FROZEN.json`.

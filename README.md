@@ -5,8 +5,8 @@
 **IA Generativa Avanzada y Sistemas Multi-Agente** — Licenciatura en Tecnología Digital,
 Universidad Torcuato Di Tella.
 
-Un proyecto evaluado del curso. Construís un asistente con recuperación aumentada (RAG) **con memoria**
-sobre un corpus que elegís y limpiás vos, y medís -- en una T4 gratuita de Colab, solo con
+Un proyecto evaluado del curso. Construimos un asistente con recuperación aumentada (RAG) **con memoria**
+sobre un corpus que elegimos y limpiamos nosotros, y medimos -- en una T4 gratuita de Colab, solo con
 modelos abiertos -- cómo conviene repartir una ventana de contexto finita entre lo que dice el
 corpus y lo que se dijo en la conversación.
 
@@ -125,14 +125,14 @@ Los notebooks clonan *este* repositorio. Tu propio código también tiene que ll
 | `tools/ca_bundle_windows.py` | Arregla fallas de TLS detrás de un proxy que inspecciona el tráfico. |
 | `verify_setup.py` | Chequeo del entorno. |
 
-## Qué escribís vos
+## Qué escribimos nosotros
 
-Este repositorio te da la plomería y una Etapa 0 resuelta sobre un corpus. **Tu Etapa 0 y las
-Etapas 1–7 son tuyas**: los documentos, el conjunto de evaluación, el pipeline de recuperación,
-la generación de respuestas, el loop de conversación y la memoria. `assignment.md` tiene
+Este repositorio nos da la plomería y una Etapa 0 resuelta sobre un corpus. **Nuestra Etapa 0 y las
+Etapas 1–7 son responsabilidad del grupo**: los documentos, el conjunto de evaluación, el pipeline
+de recuperación, la generación de respuestas, el loop de conversación y la memoria. `assignment.md` tiene
 fragmentos de código adaptables para cada etapa y, en §4, los nombres de archivo con los que
 las etapas se pasan los artefactos. Los módulos auxiliares son infraestructura: mueven
-archivos, cuentan tokens y hablan con el servidor -- ninguno toma una decisión de diseño por vos.
+archivos, cuentan tokens y hablan con el servidor -- ninguno toma una decisión de diseño por nosotros.
 
 ## Créditos y licencia
 
