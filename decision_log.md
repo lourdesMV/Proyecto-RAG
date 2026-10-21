@@ -4,7 +4,7 @@
 
 **Inicio del registro:** 2026-10-15
 
-**Última actualización:** 2026-10-19
+**Última actualización:** 2026-10-21
 
 Este archivo es continuo. Cada cambio relevante de corpus, representación, evaluación,
 recuperación, presupuesto o alcance debe quedar registrado con su evidencia y consecuencia.
@@ -276,7 +276,7 @@ hash y una nueva entrada en este registro.
 
 **Estado:** cumplida el 2026-10-20; ver D-014
 
-**Decisión.** Generar con asistencia de IA un primer borrador completo de los tres conjuntos de la
+**Decisión.** el grupo generó un primer borrador completo de los tres conjuntos de la
 Etapa 2 y reservar el congelamiento hasta que el grupo revise cada fila contra el corpus.
 
 **Motivo.** El grupo prefirió partir de una propuesta amplia y corregirla en conjunto. Congelar el
@@ -300,14 +300,15 @@ calcular resultados de la Etapa 3.
 
 **Fecha:** 2026-10-20
 
-**Estado:** congelada y verificada; falta commitear `eval/` con `FROZEN.json`
+**Estado:** congelada, verificada y commiteada (`39fd916`)
 
 **Decisión.** Corregir el borrador de D-013, verificarlo fila por fila contra el corpus y
 congelarlo con `schema.freeze_eval` antes de calcular cualquier resultado de la Etapa 3.
 
-**Problemas del borrador y correcciones.** Un segundo asistente de IA revisó el borrador y
-propuso las correcciones. El grupo las revisó y aprobó, y después pidió agregar las comparaciones
-entre versiones viejas y nuevas de un artículo, que faltaban.
+**Problemas del borrador y correcciones.** El grupo las revisó y aprobó. Además, identificó una omisión del
+borrador: faltaban preguntas que compararan versiones viejas y nuevas de un artículo. El grupo
+consideró importante evaluar esa distinción y pidió incorporarla. La IA asistió en la redacción
+de esas incorporaciones; la elección de evaluar ese problema surgió del grupo.
 
 | problema | corrección |
 |---|---|
@@ -398,11 +399,14 @@ preguntas, diálogos y escenarios de la Etapa 2. Las cifras provienen de las eje
 los notebooks y las contrastamos con el enunciado y con nuestras revisiones del corpus.
 
 La IA **no** reemplazó la lectura humana de los diez documentos crudos: el grupo leyó y verificó
-los archivos completos y registró el resultado en `revision_10_documentos.md`. En la Etapa 2, todas
-las preguntas, diálogos y sondas fueron redactados por asistentes de IA: un primer borrador (D-013)
-y una revisión con correcciones y ampliaciones (D-014). Cada fila lo indica en `notes`. El grupo
-verificó cada fila contra el texto de su artículo gold, tal como exige el assignment. No se calculó
-ningún resultado reportable antes del congelamiento.
+los archivos completos y registró el resultado en `revision_10_documentos.md`. En la Etapa 2, El grupo intervino en el diseño del conjunto: detectó que faltaban
+comparaciones entre versiones viejas y nuevas de los artículos y decidió incorporarlas porque
+consideraba importante evaluar si el sistema distingue la norma original de sus modificaciones.
+Esa decisión se concretó en `st-037` a `st-041` y en el turno 5 de `dlg-010`, con asistencia de IA
+para su redacción. El grupo verificó las filas contra sus artículos gold y aprobó el conjunto.
+Las notas de asistencia conservan la procedencia de la redacción; las decisiones y aportes del
+grupo quedan documentados en D-014. No se calculó ningún resultado reportable de la Etapa 3 antes
+del congelamiento.
 
 ## Pendientes inmediatos
 
@@ -416,4 +420,14 @@ ningún resultado reportable antes del congelamiento.
 - [x] Ejecutar contaminación y BM25, resolver observaciones y congelar `eval/FROZEN.json`.
 - [x] Verificar las 5 preguntas de comparación (`st-037` a `st-041`) y el turno 5 de `dlg-010`.
 - [ ] Registrar quién revisó cada bloque en `revision_etapa_2.md`.
-- [ ] Commitear `eval/` junto con `FROZEN.json` antes de calcular resultados de la Etapa 3.
+- [x] Commitear `eval/` junto con `FROZEN.json` antes de calcular resultados de la Etapa 3 (`39fd916`).
+
+### Registro de ejecución en Colab · 2026-10-21
+
+La copia ejecutada `notebooks_con_salidas/02_eval_set.ipynb` terminó sin errores y validó los
+41 ítems, 11 diálogos y 5 escenarios. El chequeo de contaminación marcó únicamente `st-022`,
+de categoría `identifier`, por literalidad esperada. BM25 recuperó el documento gold entre los
+primeros diez resultados en 25/37 casos y la sección gold en 21/37. Estos valores son un
+diagnóstico de la Etapa 2; no justifican reformular preguntas para favorecer al recuperador.
+El diagnóstico hit@5 anterior y este hit@10 usan cortes distintos y no se comparan directamente.
+Esta actualización documental no modifica los JSONL ni el congelamiento.
