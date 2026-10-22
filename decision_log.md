@@ -4,7 +4,7 @@
 
 **Inicio del registro:** 2026-10-15
 
-**Última actualización:** 2026-10-21
+**Última actualización:** 2026-10-22
 
 Este archivo es continuo. Cada cambio relevante de corpus, representación, evaluación,
 recuperación, presupuesto o alcance debe quedar registrado con su evidencia y consecuencia.
@@ -391,6 +391,62 @@ bloque en la tabla de responsables de `revision_etapa_2.md`.
 registro, y todo resultado calculado antes de esa edición se vuelve a correr o se descarta.
 `schema.load_eval(..., documents_path=...)` rechaza un conjunto o un corpus modificados.
 
+### D-015 · Diseño de la Etapa 3 registrado antes de ver resultados
+
+**Fecha:** 2026-10-22
+
+**Estado:** implementada en `03_retrieval.py` / `03_retrieval.ipynb`; pendiente la corrida completa
+en Colab (T4) y la lectura de resultados.
+
+**Decisión.** Medir siete filas sobre el mismo índice y el mismo presupuesto, agregando una pieza
+por vez: `bm25` y `dense` como líneas de base, y después `+prefix`, `+lexical` (RRF, k = 60),
+`+rerank`, `+parent` y `+meta_filter`. `diff_rows` corta la ejecución si una fila acumulativa
+cambia más de una variable. HyDE queda afuera: necesita una llamada al LLM por pregunta y no
+apunta a la pregunta central del proyecto (el reparto de la ventana).
+
+**Índice.**
+
+| pieza | valor | motivo |
+|---|---|---|
+| padre | el artículo (sección de la Etapa 1), tope 1.200 tokens del generador | es la unidad que se cita; los artículos más largos se parten en padres consecutivos |
+| hijo | ≤ 300 tokens del reranker **con el prefijo**, ~45 de solapamiento | entra con la consulta en los 512 del cross-encoder; corta por párrafo > oración > palabras y nunca cruza artículos |
+| prefijo | `norma · título · artículo · año · estado` desde metadatos, sin LLM | las preguntas citan "la ley 24.240" y el cuerpo del artículo casi nunca repite el número |
+| denso | `BAAI/bge-m3`, fp16, `max_seq_length` 512, revisión fijada | multilingüe; nuestros hijos no superan ~300 tokens |
+| léxico | `bm25s` + Snowball español + normalización de identificadores | "24.240" = "24240", "8º bis" = "8bis", sin tildes, tokens de un carácter conservados |
+| reranker | `cross-encoder/mmarco-mMiniLMv2-L12-H384-v1`, 50 hijos | multilingüe; uno entrenado solo en inglés empeora el español |
+| filtro | si la pregunta nombra una norma, se restringe a su familia (`metadata.modifies`) | el art. 245 vigente de la LCT está en la ley 27.802, no en la LCT |
+
+**Comparación por presupuesto, no por k.** Todas las filas entregan hasta 3.000 tokens del
+generador (`qwen3:8b`), contados con su tokenizer e incluyendo el marcador `[doc_id · section_id]`
+que usará la Etapa 4. El notebook avisa si dos filas consecutivas difieren en más de 10%.
+
+**Métricas primarias, fijadas antes de mirar:** `answer_delivered` (la clave de respuesta llega
+al texto entregado) y `sec@5`. `doc@k` se reporta, pero en este corpus un acierto de documento
+dice poco (el CCyC tiene 2.671 artículos).
+
+**Cota de ruido.** Bootstrap del 95% por fila (2.000 remuestreos, semilla 1337) y test de signos
+exacto sobre las discordantes entre filas consecutivas. Con ~30 preguntas hacen falta al menos 6
+discordantes en el mismo sentido para p < 0,05. Una pieza "gana" solo si supera esa cota en las
+preguntas de un turno **y** no se invierte en la segunda muestra.
+
+**Segunda muestra.** Además de las 30 preguntas `test` respondibles de un turno, corremos las
+mismas filas sobre las `oracle_rewrite` de los diálogos (preguntas autónomas, escritas y
+verificadas a mano en la Etapa 2). Se reportan aparte. No se editó ningún archivo de `eval/`.
+
+**Límite conocido del filtro, declarado antes de medir.** InfoLEG solo registra las
+modificatorias de las seis normas centrales. Si una pregunta nombra una norma no central y la
+respuesta está en otra que la deroga (`st-030`: ley 23.472 → ley 27.802), el filtro excluye el
+gold. El notebook imprime qué preguntas pierden el gold por el filtro.
+
+**Verificación previa.** El código se probó de punta a punta en CPU con un corpus reducido
+(69 normas, construido con el mismo código de la Etapa 1, sin el ZIP de InfoLEG) y modelos de
+juguete: todos los ids gold existen, ningún par (consulta, hijo) supera la ventana del reranker,
+la corrida se reanuda sin recalcular nada y ninguna consulta falla. Esos números no se reportan.
+
+**Costo estimado.** Sin llamadas al LLM. Dos pasadas de `bge-m3` sobre los hijos (con y sin
+prefijo) y ~18.000 pares para el reranker. Lo estimamos en 15-25 minutos en una T4; se registra el
+tiempo real en `run_report.json`.
+
 ## Uso de IA
 
 Usamos un asistente de IA como apoyo para explicar el enunciado, organizar el repositorio,
@@ -408,6 +464,10 @@ Las notas de asistencia conservan la procedencia de la redacción; las decisione
 grupo quedan documentados en D-014. No se calculó ningún resultado reportable de la Etapa 3 antes
 del congelamiento.
 
+En la Etapa 3 usamos un asistente de IA para implementar `03_retrieval.py` a partir del diseño del
+enunciado y para probarlo con un corpus reducido. Las decisiones de diseño quedaron registradas en
+D-015 antes de ver resultados. La lectura de la tabla y las respuestas del informe son nuestras.
+
 ## Pendientes inmediatos
 
 - [x] Leer de principio a fin los diez documentos seleccionados por la auditoría y registrar los
@@ -421,6 +481,11 @@ del congelamiento.
 - [x] Verificar las 5 preguntas de comparación (`st-037` a `st-041`) y el turno 5 de `dlg-010`.
 - [ ] Registrar quién revisó cada bloque en `revision_etapa_2.md`.
 - [x] Commitear `eval/` junto con `FROZEN.json` antes de calcular resultados de la Etapa 3 (`39fd916`).
+- [x] Implementar la Etapa 3 y registrar su diseño antes de ver resultados (D-015).
+- [ ] Correr `03_retrieval.ipynb` completo en Colab (T4, `USE_DRIVE = True`) y guardar la copia
+  con salidas en `notebooks_con_salidas/`.
+- [ ] Leer la tabla contra la cota de ruido, abrir la caja del movimiento más grande y registrar
+  qué piezas se conservan para la Etapa 4 (D-016).
 
 ### Registro de ejecución en Colab · 2026-10-21
 
