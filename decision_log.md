@@ -520,6 +520,28 @@ decidida después de ver los resultados, y la dejamos fuera por tiempo.
 porque al agrupar no se contó el marcador `[doc · sección]`. No afecta las comparaciones: la entrega
 cuenta los tokens reales de cada pasaje.
 
+### D-017 · La entrega pasa al 1 de noviembre: nuevo plan
+
+**Fecha:** 2026-10-24
+
+**Estado:** vigente
+
+**Decisión.** La entrega se movió del domingo 2026-10-25 al **sábado 2026-11-01**. Con la semana
+extra no recortamos la Etapa 5, que es la pregunta central del proyecto. La Etapa 6 queda
+condicionada al tiempo que sobre.
+
+| fechas | trabajo | costo estimado |
+|---|---|---|
+| 24-25/10 | cerrar la Etapa 3: D-016, informe, merge | sin GPU |
+| 26-27/10 | Etapa 4: ensamblador con presupuesto verificado y tres filas (libro cerrado, `+parent`, oráculo) sobre las preguntas de un turno | ~37 ítems × 3 filas ≈ 110 llamadas, ~30-40 min de T4 |
+| 28-30/10 | Etapa 5: consulta (último turno, conversación, reescritura LLM, oráculo) y reparto de la ventana entre pasajes e historial | a presupuestar con la Etapa 4 medida |
+| 31/10 | Etapa 6 solo si las anteriores están cerradas; si no, se recorta y se justifica acá | — |
+| 1/11 | informe, zip con notebooks ejecutados y `run_report.json` | — |
+
+**Motivo.** El enunciado recomienda una Etapa 5 real por encima de una Etapa 3 exhaustiva, y
+recortar desde el final. El costo de la Etapa 4 se estima con 10-20 s por respuesta en una T4
+(§7.3). Los tiempos reales se registran al correr.
+
 ## Uso de IA
 
 Usamos un asistente de IA como apoyo para explicar el enunciado, organizar el repositorio,
@@ -539,7 +561,10 @@ del congelamiento.
 
 En la Etapa 3 usamos un asistente de IA para implementar `03_retrieval.py` a partir del diseño del
 enunciado y para probarlo con un corpus reducido. Las decisiones de diseño quedaron registradas en
-D-015 antes de ver resultados. La lectura de la tabla y las respuestas del informe son nuestras.
+D-015 antes de ver resultados. A partir de las salidas del notebook ejecutado, el asistente
+también redactó la lectura de resultados de D-016 y el borrador de la sección de la Etapa 3 en
+`informe.md`. El grupo corrió la etapa en Colab, revisó ese borrador contra las salidas y es
+responsable de la versión final.
 
 ## Pendientes inmediatos
 
@@ -557,7 +582,8 @@ D-015 antes de ver resultados. La lectura de la tabla y las respuestas del infor
 - [x] Implementar la Etapa 3 y registrar su diseño antes de ver resultados (D-015).
 - [x] Correr `03_retrieval.ipynb` completo en Colab (T4) y guardar la copia con salidas.
 - [x] Leer la tabla contra la cota de ruido, abrir la caja y elegir la configuración (D-016).
-- [ ] Escribir con nuestras palabras las respuestas de la Etapa 3 para el informe.
+- [x] Borrador de la sección de la Etapa 3 en `informe.md` (redactado con IA; ver Uso de IA).
+- [ ] Revisar y ajustar el borrador de la Etapa 3 antes de la entrega.
 
 ### Registro de ejecución en Colab · 2026-10-21
 
