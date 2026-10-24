@@ -4,7 +4,7 @@
 
 **Inicio del registro:** 2026-10-15
 
-**Última actualización:** 2026-10-22
+**Última actualización:** 2026-10-24
 
 Este archivo es continuo. Cada cambio relevante de corpus, representación, evaluación,
 recuperación, presupuesto o alcance debe quedar registrado con su evidencia y consecuencia.
@@ -447,6 +447,79 @@ la corrida se reanuda sin recalcular nada y ninguna consulta falla. Esos número
 prefijo) y ~18.000 pares para el reranker. Lo estimamos en 15-25 minutos en una T4; se registra el
 tiempo real en `run_report.json`.
 
+### D-016 · Resultados de la Etapa 3 y configuración para la Etapa 4
+
+**Fecha:** 2026-10-24
+
+**Estado:** corrida completa en Colab (T4), leída contra la cota de ruido de D-015.
+
+**Corrida.** Corpus `d7b53543…` (282 documentos, 12.716 secciones), vara `be971bd8…`. Índice de
+16.414 hijos y 13.076 padres; `bge-m3@5617a9f61b`, reranker `@1427fd6529`. Ningún par
+(consulta, hijo) supera los 512 tokens del reranker, ningún hijo se trunca en el embedder y todos
+los ids gold están en el índice. Sin llamadas al LLM. La copia con salidas va en la entrega.
+
+**Tabla principal (un turno, `test`, n = 30, ~2.970 tokens entregados en todas las filas).**
+
+| fila | doc@5 | sec@1 | sec@5 | MRR sec | sec entregada | respuesta entregada | ms |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| `bm25` | 0,467 | 0,167 | 0,267 | 0,229 | 0,533 | 0,667 | 1 |
+| `dense` | 0,600 | 0,267 | 0,500 | 0,400 | 0,733 | 0,833 | 34 |
+| `+prefix` | 0,767 | 0,333 | 0,633 | 0,465 | 0,833 | 0,867 | 35 |
+| `+lexical` | 0,700 | 0,333 | 0,567 | 0,446 | 0,733 | 0,800 | 36 |
+| `+rerank` | 0,767 | 0,467 | 0,700 | 0,590 | 0,800 | 0,867 | 338 |
+| `+parent` | 0,767 | 0,467 | 0,700 | 0,590 | 0,800 | 0,867 | 353 |
+| `+meta_filter` | 0,767 | 0,467 | 0,700 | 0,586 | 0,767 | 0,833 | 335 |
+
+**Pareadas (sec@5 ganó/perdió; p del test de signos).** `bm25→dense` 8/1, p = 0,039;
+`dense→+prefix` 5/1, p = 0,22; `+prefix→+lexical` 3/5, p = 0,73; `+lexical→+rerank` 6/2,
+p = 0,29; `+parent` y `+meta_filter` 0/0. En `answer_delivered` ninguna comparación supera la cota.
+
+**Lectura, con el criterio fijado en D-015.**
+
+- **Solo una diferencia supera la cota en la muestra principal:** el canal denso le gana al léxico
+  en `sec@5`. Coincide con la Etapa 2: las preguntas temáticas se escribieron en lenguaje coloquial,
+  sin copiar el corpus. BM25 sobre hijos sin prefijo queda en 0,267.
+- **Prefijo:** mejora en la misma dirección en las dos muestras (5/1 y 5/0) y es significativo solo
+  con las dos juntas (10/1, p = 0,012). Ese análisis conjunto es secundario. Cuesta una pasada más
+  de embeddings y nada de latencia: lo conservamos.
+- **Léxico vía RRF:** baja `sec@5` en temáticas (0,79 → 0,50) y la sube en metadatos (0,36 →
+  0,55). No supera la cota en ninguna dirección. Al abrir la caja, en las dos preguntas que perdieron
+  la respuesta (`st-002`, `st-011`) BM25 no encontró la sección gold entre sus 100 candidatos, y la
+  fusión bajó un acierto denso del puesto 1 al 20 (y del 10 al 19). Con k = 60, un pasaje que solo un
+  canal pone primero suma 1/61, y lo superan pasajes que los dos canales ponen en posiciones
+  intermedias. RRF supone que los canales aciertan de forma parecida; acá uno no encontró nada.
+- **Reranker:** recupera lo que perdió la fusión y mejora la parte alta del ranking (`sec@1`
+  0,333 → 0,467, MRR 0,446 → 0,590), sin superar la cota (6/2). Multiplica la latencia por ~10
+  (36 → 338 ms por consulta).
+- **Hijos vs padres con los mismos tokens:** idénticos (1/1 en respuesta entregada). Es esperable en
+  este corpus: el artículo mediano mide ~143 tokens del generador, así que la mayoría de los
+  artículos es un solo hijo (16.414 hijos para 13.076 padres). Con padres se entregan menos pasajes
+  (12,1 vs 15,2) y cada uno es un artículo completo, con un solo marcador de cita.
+- **Filtro de metadatos:** no cambia ningún ranking por encima de la cota y pierde `st-030`, el caso
+  declarado de antemano en D-015.
+- **Documento, sección y respuesta.** En la mejor fila, `doc@5` 0,767, `sec@5` 0,700, sección
+  entregada 0,800 y respuesta entregada 0,867. Que la respuesta llegue más seguido que la sección
+  gold indica que algunas claves (fechas, números de ley) aparecen también en otros artículos. Es la
+  trampa de la contención: en la Etapa 4 la puntuación de la respuesta tiene que mirar también las
+  citas.
+- **Segunda muestra (reescrituras oráculo, n = 38):** casi en el techo desde `dense` (respuesta
+  entregada 0,974). Las reescrituras nombran la norma explícitamente y no discriminan entre piezas.
+  Para la Etapa 5 esto anticipa que la dificultad estará en convertir el turno conversacional en
+  una buena consulta, no en el recuperador.
+- **Fuera del corpus:** el puntaje máximo no separa las preguntas sin respuesta. Con el coseno denso,
+  49 de 83 respondibles quedan por debajo de la peor sin respuesta; con el reranker, 26 de 83. La
+  abstención la tiene que decidir el generador.
+
+**Configuración para la Etapa 4:** fila `+parent` (denso con prefijo + BM25 con RRF + reranker +
+artículos completos, 3.000 tokens). Es la mejor fila medida en `sec@1` y MRR, que pesan más cuando
+la Etapa 5 achique el presupuesto de pasajes, y entrega artículos enteros con una cita por pasaje.
+Una configuración sin el canal léxico no se midió. Probarla ahora sería una rama exploratoria
+decidida después de ver los resultados, y la dejamos fuera por tiempo.
+
+**Defecto menor encontrado.** 13 de 13.076 padres superan el tope de 1.200 tokens por hasta 31,
+porque al agrupar no se contó el marcador `[doc · sección]`. No afecta las comparaciones: la entrega
+cuenta los tokens reales de cada pasaje.
+
 ## Uso de IA
 
 Usamos un asistente de IA como apoyo para explicar el enunciado, organizar el repositorio,
@@ -482,10 +555,9 @@ D-015 antes de ver resultados. La lectura de la tabla y las respuestas del infor
 - [ ] Registrar quién revisó cada bloque en `revision_etapa_2.md`.
 - [x] Commitear `eval/` junto con `FROZEN.json` antes de calcular resultados de la Etapa 3 (`39fd916`).
 - [x] Implementar la Etapa 3 y registrar su diseño antes de ver resultados (D-015).
-- [ ] Correr `03_retrieval.ipynb` completo en Colab (T4, `USE_DRIVE = True`) y guardar la copia
-  con salidas en `notebooks_con_salidas/`.
-- [ ] Leer la tabla contra la cota de ruido, abrir la caja del movimiento más grande y registrar
-  qué piezas se conservan para la Etapa 4 (D-016).
+- [x] Correr `03_retrieval.ipynb` completo en Colab (T4) y guardar la copia con salidas.
+- [x] Leer la tabla contra la cota de ruido, abrir la caja y elegir la configuración (D-016).
+- [ ] Escribir con nuestras palabras las respuestas de la Etapa 3 para el informe.
 
 ### Registro de ejecución en Colab · 2026-10-21
 
