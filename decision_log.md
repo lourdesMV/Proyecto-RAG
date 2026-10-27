@@ -454,7 +454,7 @@ tiempo real en `run_report.json`.
 **Estado:** corrida completa en Colab (T4), leída contra la cota de ruido de D-015.
 
 **Corrida.** Corpus `d7b53543…` (282 documentos, 12.716 secciones), vara `be971bd8…`. Índice de
-16.414 hijos y 13.076 padres; `bge-m3@5617a9f61b`, reranker `@1427fd6529`. Ningún par
+16.414 hijos y 13.076 padres (las secciones de más de 1.200 tokens se parten en varios padres); `bge-m3@5617a9f61b`, reranker `@1427fd6529`. Ningún par
 (consulta, hijo) supera los 512 tokens del reranker, ningún hijo se trunca en el embedder y todos
 los ids gold están en el índice. Sin llamadas al LLM. La copia con salidas va en la entrega.
 
@@ -492,8 +492,8 @@ p = 0,29; `+parent` y `+meta_filter` 0/0. En `answer_delivered` ninguna comparac
   0,333 → 0,467, MRR 0,446 → 0,590), sin superar la cota (6/2). Multiplica la latencia por ~10
   (36 → 338 ms por consulta).
 - **Hijos vs padres con los mismos tokens:** idénticos (1/1 en respuesta entregada). Es esperable en
-  este corpus: el artículo mediano mide ~143 tokens del generador, así que la mayoría de los
-  artículos es un solo hijo (16.414 hijos para 13.076 padres). Con padres se entregan menos pasajes
+  este corpus: el padre mediano mide ~143 tokens del generador y hay solo 3.698 hijos más que
+  secciones (16.414 para 12.716), así que al menos 7 de cada 10 secciones son un solo hijo. Con padres se entregan menos pasajes
   (12,1 vs 15,2) y cada uno es un artículo completo, con un solo marcador de cita.
 - **Filtro de metadatos:** no cambia ningún ranking por encima de la cota y pierde `st-030`, el caso
   declarado de antemano en D-015.

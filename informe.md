@@ -9,8 +9,10 @@
 
 ### Qué medimos
 
-Indexamos los 282 documentos del corpus (12.716 artículos) en 16.414 **hijos** de hasta 300 tokens
-del reranker y 13.076 **padres** (el artículo, con tope de 1.200 tokens del generador). Comparamos
+Indexamos las 12.716 secciones de los 282 documentos (12.408 son artículos; el resto, preámbulos y
+notas finales). Cada sección se cortó en **hijos** de hasta 300 tokens del reranker (16.414 en total)
+y se entrega como **padre**, con tope de 1.200 tokens del generador: las secciones más largas se
+parten en varios padres (13.076 en total). Comparamos
 siete filas que agregan una pieza por vez, todas con el **mismo presupuesto de entrega**: 3.000
 tokens del generador por pregunta (las filas entregaron entre 2.964 y 2.976 en promedio). Antes de
 ver resultados fijamos las métricas primarias (`answer_delivered` y `sec@5`) y la cota de ruido:
@@ -123,9 +125,9 @@ fallas de generación.
 
 **Da igual en este corpus**, y la razón es estructural. Con el mismo presupuesto, entregar padres
 (12,1 pasajes en promedio) o hijos (15,2) produjo resultados idénticos: 0 cambios en `sec@5` y un
-empate 1 a 1 en respuesta entregada. El artículo mediano mide ~143 tokens del generador: la
-mayoría de los artículos entra entero en un solo hijo (16.414 hijos para 13.076 padres). El hijo
-y el padre son casi siempre el mismo texto.
+empate 1 a 1 en respuesta entregada. El padre mediano mide ~143 tokens del generador, y hay
+solo 3.698 hijos más que secciones: al menos 7 de cada 10 secciones entran enteras en un solo hijo.
+Para esas secciones, el hijo y el padre son el mismo texto.
 
 Igual elegimos **padres**: con el mismo resultado, entregan artículos completos (no un inciso
 cortado a la mitad) y un solo marcador `[doc · sección]` por pasaje, lo que simplifica las citas de
