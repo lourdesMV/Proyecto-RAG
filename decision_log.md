@@ -4,7 +4,7 @@
 
 **Inicio del registro:** 2026-10-15
 
-**Última actualización:** 2026-10-24
+**Última actualización:** 2026-10-27
 
 Este archivo es continuo. Cada cambio relevante de corpus, representación, evaluación,
 recuperación, presupuesto o alcance debe quedar registrado con su evidencia y consecuencia.
@@ -542,6 +542,66 @@ condicionada al tiempo que sobre.
 recortar desde el final. El costo de la Etapa 4 se estima con 10-20 s por respuesta en una T4
 (§7.3). Los tiempos reales se registran al correr.
 
+### D-018 · Diseño de la Etapa 4 registrado antes de ver resultados
+
+**Fecha:** 2026-10-27
+
+**Estado:** implementada en `04_grounded_answers.py`, `retrieval.py` y `answering.py`; pendiente la
+corrida en Colab.
+
+**Tres filas sobre las 41 preguntas de un turno** (se reporta `test`): `closed_book` (solo la
+pregunta), `retrieval` (configuración `+parent` de D-016, 3.000 tokens de pasajes) y `oracle` (las
+secciones gold, completas). En las preguntas sin respuesta no hay gold: el oráculo recibe lo
+recuperado.
+
+**Generación.** `qwen3:8b`, `think=False`, temperatura 0, semilla 0, `num_ctx = 8.192` y
+`num_predict = 700` en todas las llamadas, por la API nativa con `llm.structured`. Schema
+`analysis → answer → can_answer → citations`: el razonamiento va primero en orden declarado y en
+orden alfabético. El sistema le da al modelo la fecha de corte del corpus (18/10/2026) como "hoy" y
+le pide distinguir texto original y reforma. Las preguntas de vigencia de la vara se escribieron
+con esa misma fecha.
+
+**Puntuación sin juez.**
+
+| medida | cómo |
+|---|---|
+| abstención | `can_answer == false`; nunca buscando "no lo sé" en el texto |
+| clave | contención de alguna `answer_key` tras normalizar tildes, ordinales, `(1)`, miles y coma decimal |
+| veredicto | primera palabra del texto crudo: "Sí" = sí, "No" = no, otra cosa = `unclear`; una abstención no es un "no" |
+| `correct` (primaria) | no se abstuvo, contiene la clave y, si es de sí/no, el veredicto es correcto |
+| citas | válidas si están entre los `section_id` entregados; "cita gold" si alguna es gold |
+| banderas | el booleano y el texto se contradicen; responde sin citar |
+| errores | `r.error` o `ContextOverflow`: categoría propia, ni abstención ni respuesta |
+
+**Controles.** (1) El recuperador del módulo `retrieval.py` tiene que reproducir pregunta por
+pregunta el ranking y la entrega guardados por la Etapa 3. (2) Ningún prompt puede pasar
+`num_ctx − num_predict`, verificado antes de la primera llamada. (3) Nuestra cuenta de tokens se
+compara con el `prompt_eval_count` del servidor en cada llamada. (4) Una vez, a propósito, se arma
+un prompt demasiado grande para ver saltar `ContextOverflow` y después `SILENT_TRUNCATION` con la
+guarda apagada.
+
+**Lectura.** Cota de ruido igual que en D-015: bootstrap del 95% y test de signos sobre las
+discordantes (`closed_book → retrieval`, `retrieval → oracle`). Tabla 2×2 de la fila `retrieval`:
+llegó el gold × respondió bien, separando "lo tenía, respondió otra cosa" de "fiel al pasaje
+equivocado".
+
+**Preguntas de versiones.** Una sección propia muestra, para `st-022`, `st-026`, `st-027`,
+`st-029`, `st-030`, `st-031` y `st-037` a `st-041`, qué versiones de la norma llegaron al modelo y
+qué respondió en cada fila. La contención puede dar falsos negativos cuando el modelo parafrasea
+("no puede ser menor a un mes"), así que esas respuestas se imprimen completas para leerlas a mano.
+
+**Fuera de alcance.** El experimento de posición del pasaje: con ~12 pasajes en ~3.000 tokens, un
+resultado nulo no refutaría *Lost in the Middle*.
+
+**Costo estimado.** 123 llamadas a 10-20 s cada una: 25-40 minutos de T4, más ~5 minutos de
+instalación y descarga de `qwen3:8b`. Todas las llamadas quedan en `llm_cache/` y en
+`results/04_grounded_answers.jsonl`, así que una desconexión no repite trabajo.
+
+**Verificación previa.** Probado de punta a punta en CPU con el corpus reducido, los mismos stubs de
+modelos de la Etapa 3 y un servidor de Ollama simulado: el recuperador reproduce la Etapa 3 en las
+41 preguntas, la guarda salta y la corrida se reanuda sin repetir llamadas. Esos números no se
+reportan.
+
 ## Uso de IA
 
 Usamos un asistente de IA como apoyo para explicar el enunciado, organizar el repositorio,
@@ -566,6 +626,11 @@ también redactó la lectura de resultados de D-016 y el borrador de la sección
 `informe.md`. El grupo corrió la etapa en Colab, revisó ese borrador contra las salidas y es
 responsable de la versión final.
 
+En la Etapa 4, el asistente implementó `retrieval.py`, `answering.py` y
+`04_grounded_answers.py` siguiendo el enunciado, y redactó D-018. La sección de preguntas de
+versiones responde a un pedido del grupo: verificar que el sistema distinga el texto original de
+sus reformas.
+
 ## Pendientes inmediatos
 
 - [x] Leer de principio a fin los diez documentos seleccionados por la auditoría y registrar los
@@ -584,6 +649,8 @@ responsable de la versión final.
 - [x] Leer la tabla contra la cota de ruido, abrir la caja y elegir la configuración (D-016).
 - [x] Borrador de la sección de la Etapa 3 en `informe.md` (redactado con IA; ver Uso de IA).
 - [ ] Revisar y ajustar el borrador de la Etapa 3 antes de la entrega.
+- [x] Implementar la Etapa 4 y registrar su diseño antes de ver resultados (D-018).
+- [ ] Correr `04_grounded_answers.ipynb` en Colab y leer los resultados (D-019).
 
 ### Registro de ejecución en Colab · 2026-10-21
 
