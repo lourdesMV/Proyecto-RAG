@@ -25,6 +25,13 @@ verificamos contra la del propio servidor.
 - Métrica primaria: `correct` = la clave está en la respuesta **y** (si es de sí/no) el veredicto
   es el correcto. Cota de ruido igual que en la Etapa 3.
 - Reportamos sobre `test`; las preguntas `dev` se corren igual, para mirarlas.
+
+**Segunda corrida (D-019).** En la primera, el modelo respondía muchas veces solo "Sí" o "No"
+(la instrucción decía "empezá con Sí o No"), así que la clave nunca podía aparecer en la
+respuesta: el veredicto acertaba el 92% y `correct` daba 33%, con el oráculo por **debajo** de la
+recuperación. Corregimos la instrucción (una o dos oraciones con el dato concreto, y nunca un "Sí"
+pelado) y pusimos un largo mínimo a `answer`. La columna `solo sí/no` controla que no vuelva a
+pasar. Los resultados de la primera corrida quedan en el mismo archivo, bajo otra configuración.
 """
 
 # %%
@@ -324,10 +331,11 @@ for row in ROWS:
         "abstención OOC": mean(metric(row, OOC, "correct")),
         "cita válida": mean(metric(row, ANS, "citations_valid")),
         "cita gold": mean(metric(row, ANS, "cites_gold")),
+        "solo sí/no": mean(metric(row, TEST, "terse")),
         "errores": sum(rows[row][it.item_id]["metrics"].get("outcome") == "error" for it in TEST),
     }))
 cols = ["correct", "IC95", "clave", "veredicto", "se abstuvo", "abstención OOC", "cita válida",
-        "cita gold", "errores"]
+        "cita gold", "solo sí/no", "errores"]
 print_table(f"Etapa 4 · respondibles test (n = {len(ANS)}), fuera del corpus test (n = {len(OOC)})",
             cols, table, smoke=SMOKE_TEST, name_header="fila")
 run.note("table", {name: row for name, row in table})
