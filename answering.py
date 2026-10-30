@@ -18,6 +18,8 @@ DECISIONES QUE VIVEN ACÁ (ver D-018)
   comprometerse, escriba el servidor las claves en orden de declaración o alfabético.
 - La abstención se lee del booleano `can_answer`, NUNCA buscando "no lo sé" en el texto.
   El texto solo se usa para levantar banderas de inconsistencia.
+- La respuesta tiene que ser una oración con el dato: un "Sí" pelado no puede contener la clave
+  (la primera corrida de la Etapa 4 lo mostró, D-019). `terse` cuenta los que igual aparecen.
 - El veredicto de las preguntas de sí/no se lee de la PRIMERA palabra de la respuesta, sobre el
   texto crudo: "Sí" (con tilde) es sí, "No" es no, cualquier otra cosa es `unclear`. Una
   abstención no es un "no".
@@ -40,7 +42,7 @@ Reglas:
 1. Usá solo la información de los pasajes. No completes con conocimiento propio.
 2. Cada pasaje empieza con un identificador entre corchetes, por ejemplo [LEY-24240 · LEY-24240#art-8]. En "citations" poné el identificador de la sección (la parte después de "·", por ejemplo LEY-24240#art-8) de cada pasaje que usaste para responder.
 3. Si los pasajes no alcanzan para responder, poné "can_answer" en false, decí en "answer" que la información no está en los pasajes y dejá "citations" vacía.
-4. Si la pregunta se responde con sí o no, empezá "answer" con "Sí" o con "No".
+4. En "answer" respondé con una o dos oraciones completas que incluyan el dato concreto que pide la pregunta (la regla, el plazo, el monto, la fecha o el número de ley), con las palabras de los pasajes cuando sea posible. Nunca respondas solo "Sí" o "No": si la pregunta se responde con sí o no, empezá con "Sí," o "No," y seguí con esa explicación.
 5. Las leyes cambian: si los pasajes muestran un texto original y una reforma posterior, fijate cuál está vigente a la fecha de hoy y cuál corresponde a lo que se pregunta.
 6. En "analysis" razoná brevemente, antes de responder, qué pasajes responden la pregunta."""
 
@@ -48,7 +50,7 @@ SYSTEM_CLOSED = f"""Sos un asistente que responde preguntas sobre legislación n
 
 Reglas:
 1. Si no sabés la respuesta o no estás seguro, poné "can_answer" en false y decilo en "answer".
-2. Si la pregunta se responde con sí o no, empezá "answer" con "Sí" o con "No".
+2. En "answer" respondé con una o dos oraciones completas que incluyan el dato concreto que pide la pregunta (la regla, el plazo, el monto, la fecha o el número de ley). Nunca respondas solo "Sí" o "No": si la pregunta se responde con sí o no, empezá con "Sí," o "No," y seguí con esa explicación.
 3. Dejá "citations" vacía.
 4. En "analysis" razoná brevemente antes de responder."""
 
@@ -58,7 +60,9 @@ class GroundedAnswer(BaseModel):
     # cuyo orden alfabético coincide: el razonamiento viene antes que la respuesta en cualquier
     # servidor.
     analysis: str = Field(max_length=600)       # un tope, para que no se coma num_predict
-    answer: str = Field(max_length=1200)
+    # min_length: en la primera corrida (D-019) el modelo escribía solo "Sí" o "No" y la clave de
+    # respuesta nunca podía aparecer. La gramática del servidor obliga a escribir más.
+    answer: str = Field(min_length=20, max_length=1200)
     can_answer: bool
     citations: list[str]
 
@@ -172,4 +176,5 @@ def score(item, answer: GroundedAnswer | None, result, delivered: list[dict], *,
     m["flag_bool_vs_text"] = (abstained and not says_missing and bool(answer.answer.strip())) or \
                              (not abstained and says_missing)
     m["flag_answer_without_citation"] = grounded and not abstained and not cites
+    m["terse"] = len(re.findall(r"\w+", answer.answer)) <= 2   # "Sí" / "No" sin explicación
     return m

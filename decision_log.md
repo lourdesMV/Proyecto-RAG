@@ -609,6 +609,50 @@ al principio, ahora libera esos modelos (`Retriever.release_models`) antes de `l
 la RAM libre en cada paso. No cambia ninguna decisión del diseño ni ningún resultado: la caída fue
 antes de puntuar.
 
+### D-019 · Primera corrida de la Etapa 4: el modelo respondía solo "Sí"/"No"
+
+**Fecha:** 2026-10-30
+
+**Estado:** corregida la instrucción; pendiente la segunda corrida.
+
+**Qué pasó.** La primera corrida completa (123 llamadas, 0 errores, recuperador idéntico al de la
+Etapa 3, cuenta de tokens a 4 del servidor en todas las llamadas, `qwen3:8b` 100% en GPU) dio:
+
+| fila | correct | clave | veredicto | se abstuvo | abstención OOC | cita gold |
+|---|---:|---:|---:|---:|---:|---:|
+| `closed_book` | 0,00 | 0,00 | 0,83 | 0,13 | 0,33 | — |
+| `retrieval` | 0,33 | 0,33 | 0,92 | 0,07 | 1,00 | 0,63 |
+| `oracle` | 0,23 | 0,23 | 0,83 | 0,17 | 1,00 | 0,83 |
+
+**Diagnóstico: la tabla medía otra cosa.** El oráculo por debajo de la recuperación no es
+plausible, así que leímos las respuestas. Muchas eran solo "Sí" o "No", incluso en preguntas que
+no son de sí/no ("¿cuál es la indemnización mínima?" → "Sí"). La regla 4 del prompt ("empezá
+`answer` con Sí o con No") se entendió como "respondé solo Sí o No". Una respuesta así no puede
+contener la clave de respuesta: el veredicto acertaba el 92% y `correct` daba 33%. De las 14
+preguntas de la celda "lo tenía, respondió otra cosa", la mayoría eran respuestas de una palabra.
+
+**Corrección.** (1) La regla pasa a pedir una o dos oraciones completas con el dato concreto
+(regla, plazo, monto, fecha o número de ley) y prohíbe el "Sí"/"No" sin explicación. En las filas
+con pasajes, además, pide usar sus palabras cuando sea posible: es una buena práctica para una
+respuesta legal verificable, y declaramos que también acerca la respuesta a la clave. (2) `answer`
+tiene un largo mínimo de 20 caracteres, que la gramática del servidor hace cumplir. (3) Una
+columna nueva, `solo sí/no`, cuenta las respuestas de una o dos palabras.
+
+**Qué NO cambiamos, a propósito.** La primera corrida también mostró errores que no son de
+formato: `st-030` recibió el artículo que deroga el Fondo de Garantía "a partir del 1/1/2027" y
+respondió que ya no existe; `st-023` leyó mal la escala de vacaciones (21 días en lugar de 14);
+`st-029` respondió con la ley de teletrabajo original porque no le llegó la reforma que la
+deroga. No agregamos reglas para esos casos: sería ajustar el prompt contra las preguntas `test`.
+La segunda corrida dirá si persisten.
+
+**Hallazgo de la guarda.** Con `strict_ctx=False`, un prompt de 10.720 tokens (por nuestra cuenta)
+en `num_ctx = 8.192` llegó al servidor, que evaluó solo **4.098** tokens y respondió un JSON
+válido y fluido, sin ningún error. `llm.chat` lo marcó como `SILENT_TRUNCATION`.
+
+**Consecuencia.** Las filas de la primera corrida quedan en `results/04_grounded_answers.jsonl`
+bajo su propia clave de configuración y no se mezclan con las de la segunda. El conjunto de
+evaluación no cambió.
+
 ## Uso de IA
 
 Usamos un asistente de IA como apoyo para explicar el enunciado, organizar el repositorio,
@@ -657,7 +701,8 @@ sus reformas.
 - [x] Borrador de la sección de la Etapa 3 en `informe.md` (redactado con IA; ver Uso de IA).
 - [ ] Revisar y ajustar el borrador de la Etapa 3 antes de la entrega.
 - [x] Implementar la Etapa 4 y registrar su diseño antes de ver resultados (D-018).
-- [ ] Correr `04_grounded_answers.ipynb` en Colab y leer los resultados (D-019).
+- [x] Primera corrida de la Etapa 4: problema de formato diagnosticado y corregido (D-019).
+- [ ] Segunda corrida de `04_grounded_answers.ipynb` y lectura de resultados (D-020).
 
 ### Registro de ejecución en Colab · 2026-10-21
 
