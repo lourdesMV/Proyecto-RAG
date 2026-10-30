@@ -103,9 +103,16 @@ print(verdict(not mismatch, f"el recuperador reproduce la Etapa 3 en las {len(it
               f"{len(mismatch)} preguntas recuperan distinto que en la Etapa 3: {mismatch}"))
 run.note("stage3_reproduction", {"n": len(items), "mismatch": mismatch})
 
+# Ya recuperamos las 41 preguntas: el resto de la etapa solo necesita los textos. Liberamos el
+# embedder, el reranker y los índices ANTES de cargar qwen3:8b; juntos no entran en la RAM de Colab.
+ret.release_models()
+
 # %% [markdown]
 r"""
 ## 2 · El modelo
+
+Antes de este paso ya liberamos el recuperador: en una primera corrida, tenerlo cargado junto con
+Ollama y `qwen3:8b` llenó los ~13 GB de RAM de Colab y se cayó la sesión.
 
 `llm.setup` instala Ollama (en Colab), descarga `qwen3:8b`, y **prueba** tres cosas en este
 servidor antes de la primera llamada real:
@@ -120,7 +127,11 @@ modelo que no entra se reparte con la CPU y corre varias veces más lento, sin n
 """
 
 # %%
+from retrieval import system_ram
+
+print("antes de cargar el modelo ·", system_ram())
 info = llm.setup(MODEL, num_ctx=NUM_CTX)
+print("con el modelo cargado ·", system_ram())
 llm.use_cache(ART / "llm_cache" / f"{MODEL.replace(':', '_')}.jsonl")
 placement = llm.placement(MODEL)
 print(verdict("100% GPU" in placement or SMOKE_TEST, placement,

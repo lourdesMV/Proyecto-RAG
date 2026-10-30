@@ -8,7 +8,7 @@ El recuperador de la Etapa 3, empaquetado para reusarlo en las Etapas 4-6.
 
 Public API:
     EMBEDDERS, RERANKER, GENERATOR, BEST_CONFIG, RetrievalConfig, Retriever,
-    strip_accents, lexical_norm, marker, rrf, top_n
+    strip_accents, lexical_norm, marker, rrf, top_n, system_ram
 
 QUÉ GARANTIZA
 -------------
@@ -106,6 +106,17 @@ def top_n(scores: np.ndarray, n: int) -> list[int]:
     return [int(i) for i in idx[np.argsort(-scores[idx], kind="stable")] if np.isfinite(scores[i])]
 
 
+def system_ram() -> str:
+    """RAM libre de la máquina y la que ocupa este proceso, para ver dónde se llena."""
+    import os
+
+    import psutil
+
+    vm = psutil.virtual_memory()
+    rss = psutil.Process(os.getpid()).memory_info().rss
+    return f"RAM libre {vm.available / 1e9:.1f} de {vm.total / 1e9:.1f} GB · este proceso {rss / 1e9:.1f} GB"
+
+
 class Retriever:
     """El índice de la Etapa 3 cargado en memoria, con sus dos canales y el reranker."""
 
@@ -189,8 +200,23 @@ class Retriever:
                 self.families[target].add(d.doc_id)
         self.n_gen = lambda text: llm.count_tokens(text, GENERATOR)
         print(f"recuperador de la Etapa 3: {len(self.children):,} hijos, {len(self.parents):,} padres, "
-              f"índice {self.index_key}, {self.embedder_name}@{self.embedder_rev[:10]}")
+              f"índice {self.index_key}, {self.embedder_name}@{self.embedder_rev[:10]} · {system_ram()}")
         return self
+
+    def release_models(self) -> None:
+        """Libera el embedder, el reranker, las matrices y BM25 (RAM y VRAM).
+
+        Después de esto `retrieve` ya no funciona, pero `passage`, `section_passages` y
+        `deliver` sí (solo necesitan los documentos y el índice). Se llama antes de cargar el
+        generador: en Colab (~13 GB de RAM) el recuperador y Ollama con qwen3:8b no entran juntos.
+        """
+        import environment
+
+        for name in ("embedder", "reranker", "M_plain", "M_prefix", "bm25_plain", "bm25_prefix",
+                     "plain_texts", "prefixed_texts"):
+            setattr(self, name, None)
+        environment.free_gpu()
+        print(f"recuperador liberado · {system_ram()}")
 
     def _child_body(self, c: dict) -> str:
         return self.docs_by_id[c["doc_id"]].text[c["start"]:c["end"]].strip()
@@ -228,6 +254,9 @@ class Retriever:
         return set().union(*(self.families[n] for n in named))
 
     def retrieve(self, query: str, cfg: RetrievalConfig) -> dict:
+        if self.embedder is None:
+            raise RuntimeError("los modelos del recuperador se liberaron (release_models): "
+                               "recuperá antes de liberarlos")
         if not (cfg.dense or cfg.lexical):
             raise RuntimeError("a row needs at least one channel")
         mask = None
