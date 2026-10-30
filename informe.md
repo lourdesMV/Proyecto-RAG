@@ -218,7 +218,7 @@ parten en dos grupos:
   - `st-030`: el artículo dice que el Fondo de Garantía se deroga "a partir del 1/1/2027" y el
     modelo concluye que "no existe más", con "hoy" en 18/10/2026. También falla en el oráculo: es
     razonamiento temporal, no recuperación.
-  - `st-037`: confunde el piso del 67% del nuevo artículo 245 con la indemnización mínima (un mes).
+  - `st-037`: confunde el piso del 67% del nuevo artículo 245 (un piso del tope de la base de cálculo) con la indemnización mínima, que es de un mes.
 
 Con la revisión manual, `retrieval` responde bien 22 de 30 (0,73). La contención automática
 subestima unos 17 puntos.
