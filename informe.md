@@ -167,3 +167,123 @@ Etapa 4.
   No afecta la comparación: la entrega cuenta los tokens reales.
 - La corrida se reanudó desde resultados guardados (`resuming, 623 items`) con la misma
   configuración. El tiempo de la primera corrida completa no quedó registrado en `run_report.json`.
+
+## Etapa 4 · Respuestas fundamentadas
+
+> Borrador redactado con IA a partir de las salidas de `04_grounded_answers` (segunda corrida,
+> D-019 y D-020). La revisión manual de respuestas la tiene que verificar el grupo.
+
+### Qué medimos
+
+`qwen3:8b` (`think=False`, temperatura 0, `num_ctx` 8.192, `num_predict` 700) responde las 41
+preguntas de un turno con un JSON `analysis → answer → can_answer → citations`, en tres filas:
+`closed_book` (sin pasajes), `retrieval` (la configuración elegida en la Etapa 3, 3.000 tokens) y
+`oracle` (las secciones gold). El ensamblador cuenta cada pasaje con el tokenizer del generador y
+`llm.chat` compara el prompt entero con el `prompt_eval_count` del servidor: la diferencia fue de
+−4 tokens en las 119 llamadas medidas (la plantilla). La puntuación no usa juez: abstención desde
+`can_answer`, contención de la clave, veredicto desde la primera palabra para las de sí/no, y
+citas contra lo entregado.
+
+| fila | correct [IC 95%] | veredicto | abstención fuera del corpus | cita válida | cita gold |
+|---|---|---:|---:|---:|---:|
+| `closed_book` | 0,03 [0,00–0,10] | 0,83 | 0/3 | — | — |
+| `retrieval` | 0,57 [0,40–0,73] | 0,83 | 2/3 | 0,93 | 0,63 |
+| `oracle` | 0,60 [0,40–0,77] | 0,83 | 2/3 | 0,97 | 0,90 |
+
+*Preguntas `test`: 30 respondibles y 3 fuera del corpus.*
+
+### Una primera tabla que medía otra cosa
+
+La primera corrida dio `correct` 0,33 para `retrieval` y 0,23 para `oracle`, con el veredicto en
+0,92. Un oráculo por debajo de la recuperación no es plausible, y al leer las respuestas
+encontramos la causa: el prompt decía "empezá con Sí o No" y el modelo respondía solo "Sí" o
+"No", incluso a preguntas abiertas. Una respuesta de una palabra nunca puede contener la clave.
+Corregimos la instrucción, pusimos un largo mínimo a `answer` y agregamos un control (`solo sí/no`)
+que en la segunda corrida dio 0 en las tres filas. Ninguna llamada había fallado: la tabla
+simplemente medía el formato y no las respuestas.
+
+### De las preguntas en las que llegó el pasaje con la respuesta, ¿cuántas se respondieron bien, y cómo eran las fallas?
+
+En la fila `retrieval`, la sección gold llegó en 24 de las 30 preguntas. La puntuación automática
+cuenta 16 bien y 8 en la celda "lo tenía, respondió otra cosa". Leídas una por una, esas 8 se
+parten en dos grupos:
+
+- **4 están bien, con otras palabras** (`st-010`, `st-015`, `st-017`, `st-039`). "El empleador no
+  podrá castigarte por apagar tu celular" no contiene la clave "no podrá ser sancionada", pero es la
+  respuesta correcta. La contención es estricta a propósito, y por eso subestima.
+- **4 son errores reales de generación con el pasaje correcto delante:**
+  - `st-023`: lee mal la escala del artículo 150 y responde 21 días de vacaciones en lugar de 14.
+  - `st-027`: atribuye a la ley 26.994 una fecha que fijó la 27.077, aunque la 27.077 estaba entre
+    los pasajes.
+  - `st-030`: el artículo dice que el Fondo de Garantía se deroga "a partir del 1/1/2027" y el
+    modelo concluye que "no existe más", con "hoy" en 18/10/2026. También falla en el oráculo: es
+    razonamiento temporal, no recuperación.
+  - `st-037`: confunde el piso del 67% del nuevo artículo 245 con la indemnización mínima (un mes).
+
+Con la revisión manual, `retrieval` responde bien 22 de 30 (0,73). La contención automática
+subestima unos 17 puntos.
+
+### Brecha entre el oráculo y la mejor fila; entre libro cerrado y la mejor fila
+
+- **Libro cerrado → recuperación:** 16 a 0 en preguntas que cambiaron (p < 0,001). Sin pasajes el
+  modelo acierta 1 de 30 e inventa números de ley con total seguridad. Es lo que esperábamos: la
+  vara mide recuperación y no preentrenamiento (el chequeo del enunciado: si a libro cerrado se
+  respondiera la mitad, la vara mediría memoria). Además, el modelo no conoce la reforma laboral
+  de 2026.
+- **Recuperación → oráculo:** 8 a 7 (p = 1,0), sin diferencia medible. Con 3.000 tokens, lo que
+  limita no es que llegue el pasaje, sino qué hace el modelo con él y cuánto ve la contención. El
+  reparto sí cambia: el oráculo gana en metadatos (0,36 → 0,73), donde las preguntas de vigencia
+  necesitan el artículo exacto, y pierde en temáticas (0,64 → 0,43). Con muestras de 11 y 14
+  preguntas, esas columnas son descriptivas.
+
+### ¿Con qué frecuencia citó un pasaje que no se le dio, o se abstuvo teniendo la respuesta?
+
+- **Citas inválidas:** 2 de 30 en `retrieval` y 1 en `oracle`. La del oráculo es un id inventado
+  que se parece al real (`DEC-395-1976` por `DEC-390-1976`). Una cita es una afirmación del modelo
+  y hay que verificarla contra lo entregado.
+- **Abstenciones con la respuesta en el contexto:** 0 en `retrieval`. Las dos abstenciones
+  (`st-003`, `st-038`) fueron preguntas cuya sección gold no llegó: el comportamiento correcto.
+- **Fuera del corpus:** se abstuvo en 2 de 3 con pasajes, y en 0 de 3 a libro cerrado, donde
+  respondió inventando.
+
+### Un prompt demasiado grande
+
+Con los pasajes del recuperador sin presupuesto, el prompt de `st-002` midió 10.797 tokens según
+nuestra cuenta, con `num_ctx` 8.192. Con la guarda puesta, `llm.chat` lanzó `ContextOverflow`
+antes de mandarlo. Con la guarda apagada, el servidor **evaluó 4.098 tokens**, no devolvió ningún
+error y el modelo respondió un JSON perfectamente formado, que invoca "la Ley 26.994" y no
+menciona el artículo 8 de la Ley 24.240, el pasaje que responde la pregunta. Solo la comparación
+entre nuestra cuenta y la del servidor (`SILENT_TRUNCATION`) lo delata.
+
+### Las preguntas de versiones
+
+| pregunta | qué pide | `retrieval` | `oracle` | lectura |
+|---|---|---|---|---|
+| `st-022` | art. 245 (vale cualquier versión) | bien | bien | llegaron las dos versiones |
+| `st-040` | qué ley cambió el art. 4 en 2016 | bien | bien | |
+| `st-031` | vigencia del CCyC | bien | bien | |
+| `st-037` | indemnización mínima **nueva** | mal | bien en sustancia* | confunde el piso del 67% con el mínimo |
+| `st-039` | costas, **nueva** | bien en sustancia* | bien | |
+| `st-038` | indemnización mínima **vieja** | se abstuvo | bien | solo llegó la reforma |
+| `st-041` | término **viejo** | mal | bien | solo llegó la reforma: respondió con el término nuevo |
+| `st-029` | hasta cuándo rige el teletrabajo | mal | bien | llegó la ley vieja sin la reforma que la deroga |
+| `st-030` | ¿todavía existe el Fondo? | mal | mal | trata una derogación futura como pasada |
+
+\* La contención los marca como incorrectos; la lectura manual, como correctos.
+
+Tres patrones:
+
+1. **El recuperador tira hacia la reforma.** Las preguntas sobre el texto *anterior* dicen
+   "antes de la reforma laboral de 2026", y esas palabras, más el año "2026" del prefijo de la
+   ley nueva, traen la ley 27.802 en lugar del texto ordenado de 1976. Con el texto viejo delante
+   (oráculo), el modelo responde bien.
+2. **Si llega una sola versión, el modelo la usa:** se abstiene (`st-038`) o responde con la
+   versión que tiene (`st-041`, `st-029`): "fiel al pasaje equivocado". Es el caso que anticipamos
+   al armar los pares viejo/nuevo en la Etapa 2.
+3. **El razonamiento temporal falla aun con el pasaje correcto** (`st-030`): la fecha de "hoy"
+   está en el prompt, y el modelo igual lee "deróguese a partir de 2027" como algo ya ocurrido.
+
+### ¿Importó la posición?
+
+No la medimos. Con ~12 pasajes en ~3.000 tokens no hay una ventana en la que valga la pena
+perderse, y un resultado nulo no refutaría *Lost in the Middle* (Apéndice B.2).

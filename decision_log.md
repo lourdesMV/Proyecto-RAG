@@ -653,6 +653,80 @@ válido y fluido, sin ningún error. `llm.chat` lo marcó como `SILENT_TRUNCATIO
 bajo su propia clave de configuración y no se mezclan con las de la segunda. El conjunto de
 evaluación no cambió.
 
+### D-020 · Resultados de la Etapa 4 (segunda corrida)
+
+**Fecha:** 2026-10-30
+
+**Estado:** corrida completa en Colab (T4); lectura automática y revisión manual de la fila
+`retrieval` (a verificar por el grupo).
+
+**Corrida.** 123 llamadas en 19,7 minutos (≈ 10 s por respuesta), 0 errores, 0 respuestas de
+una o dos palabras, recuperador idéntico al de la Etapa 3 en las 41 preguntas. La cuenta propia
+quedó a −4 tokens del servidor en las 119 llamadas no cacheadas, y `qwen3:8b` corrió 100% en GPU.
+Prompts: mediana de 248 tokens (`closed_book`), 3.406 (`retrieval`) y 671 (`oracle`), lejos del
+límite de 7.492.
+
+**Tabla (test; 30 respondibles, 3 fuera del corpus).**
+
+| fila | correct [IC 95%] | clave | veredicto | se abstuvo | abstención OOC | cita válida | cita gold |
+|---|---|---:|---:|---:|---:|---:|---:|
+| `closed_book` | 0,03 [0,00–0,10] | 0,03 | 0,83 | 0,07 | 0/3 | — | — |
+| `retrieval` | 0,57 [0,40–0,73] | 0,60 | 0,83 | 0,07 | 2/3 | 0,93 | 0,63 |
+| `oracle` | 0,60 [0,40–0,77] | 0,63 | 0,83 | 0,07 | 2/3 | 0,97 | 0,90 |
+
+Pareadas en `correct`: `closed_book → retrieval` 16/0 (p < 0,001); `retrieval → oracle` 8/7
+(p = 1,0). Por categoría, `retrieval` / `oracle`: identificador 0,80 / 0,80; metadatos 0,36 / 0,73;
+temáticas 0,64 / 0,43.
+
+**Lectura automática.**
+
+- **La vara mide recuperación, no memoria.** A libro cerrado el modelo acierta 1 de 30 e inventa
+  leyes con seguridad ("Ley 14.252", "Ley 26.821", "Ley 27.425"). No conoce la reforma de 2026: en
+  `st-037` responde que "no existe una reforma laboral de 2026".
+- **Entre `retrieval` y `oracle` no hay diferencia medible** (8 a 7): con 3.000 tokens, el límite
+  está en la generación y en la puntuación, más que en lo que llega. Las dos filas se reparten
+  distinto: el oráculo gana en metadatos (las preguntas de vigencia necesitan el artículo exacto) y
+  pierde en temáticas.
+
+**Revisión manual de las 13 respuestas `retrieval` marcadas como incorrectas (propuesta; la
+verifica el grupo).**
+
+| tipo | preguntas | lectura |
+|---|---|---|
+| bien respondidas, la contención no las ve | `st-010`, `st-015`, `st-017`, `st-039` | dicen lo correcto con otras palabras ("no podrá castigarte", "no puede presentarse… delitos y penas") |
+| bien respondida con otra fuente | `st-006` | "no", apoyado en el art. 73 de la LCT (prohíbe indagar religión u opinión política) en lugar de la ley de datos personales |
+| abstención justificada | `st-003`, `st-038` | el gold no llegó y el modelo dijo que no estaba en los pasajes |
+| versión equivocada por recuperación | `st-029`, `st-041` | `st-029` recibió la ley de teletrabajo sin la reforma que la deroga y respondió con el texto viejo; `st-041` recibió solo la reforma y respondió con el término nuevo cuando se preguntaba por el viejo |
+| error de generación con el pasaje correcto | `st-023`, `st-027`, `st-030`, `st-037` | escala de vacaciones mal leída (21 días por 14); atribuye a la ley 26.994 lo que fijó la 27.077 (que estaba entregada); trata como ya ocurrida una derogación "a partir del 1/1/2027"; confunde el piso del 67% con la indemnización mínima |
+
+Con esa lectura, `retrieval` respondió bien **22 de 30** (0,73) en lugar de 17: **la contención
+subestima unos 17 puntos.** De las 8 restantes, 2 son abstenciones correctas, 2 son fallas de
+recuperación de versión y 4 son fallas de generación. No corregimos `correct` en la tabla: la
+revisión manual va aparte y es la que tiene que verificar el grupo.
+
+**Versiones (lo que el grupo quería saber).**
+
+- Cuando la pregunta nombra la reforma, el sistema la encuentra y la usa (`st-022`, `st-040`,
+  `st-031` bien).
+- Cuando pregunta por el texto **anterior** a la reforma (`st-038`, `st-041`), el recuperador trae
+  solo la ley 27.802, porque la pregunta dice "reforma laboral de 2026" y el prefijo de la ley nueva
+  dice "2026". Con el texto viejo delante (fila `oracle`) las dos se responden bien.
+- **Fechas futuras:** en `st-030` las tres filas responden que el Fondo "no existe más" aunque el
+  artículo dice que se deroga a partir del 1/1/2027 y "hoy" es 18/10/2026. Es una falla de
+  razonamiento temporal del modelo, no de recuperación. No la corregimos con una regla en el prompt
+  (sería ajustar contra `test`): queda como hallazgo.
+
+**Citas.** Válidas en 28 de 30 respuestas de `retrieval`. En el oráculo aparece una cita
+inventada (`DEC-395-1976#anexo1/art-2` por `DEC-390-1976#anexo1/art-2`): por eso las citas se
+verifican contra lo entregado.
+
+**Guarda.** Igual que en D-019: 10.797 tokens según nuestra cuenta, 4.098 evaluados por el
+servidor, una respuesta JSON fluida y ningún error del servidor.
+
+**Consecuencia para la Etapa 5.** El ensamblador y la puntuación quedan validados, y se reusan. La
+métrica automática subestima: en la Etapa 5 conviene leer a mano una muestra de respuestas por
+brazo antes de afirmar diferencias chicas.
+
 ## Uso de IA
 
 Usamos un asistente de IA como apoyo para explicar el enunciado, organizar el repositorio,
@@ -702,7 +776,8 @@ sus reformas.
 - [ ] Revisar y ajustar el borrador de la Etapa 3 antes de la entrega.
 - [x] Implementar la Etapa 4 y registrar su diseño antes de ver resultados (D-018).
 - [x] Primera corrida de la Etapa 4: problema de formato diagnosticado y corregido (D-019).
-- [ ] Segunda corrida de `04_grounded_answers.ipynb` y lectura de resultados (D-020).
+- [x] Segunda corrida de `04_grounded_answers.ipynb` y lectura de resultados (D-020).
+- [ ] Verificar la revisión manual de D-020 contra los artículos gold.
 
 ### Registro de ejecución en Colab · 2026-10-21
 
