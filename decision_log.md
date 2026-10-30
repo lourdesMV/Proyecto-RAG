@@ -697,7 +697,7 @@ verifica el grupo).**
 | bien respondida con otra fuente | `st-006` | "no", apoyado en el art. 73 de la LCT (prohíbe indagar religión u opinión política) en lugar de la ley de datos personales |
 | abstención justificada | `st-003`, `st-038` | el gold no llegó y el modelo dijo que no estaba en los pasajes |
 | versión equivocada por recuperación | `st-029`, `st-041` | `st-029` recibió la ley de teletrabajo sin la reforma que la deroga y respondió con el texto viejo; `st-041` recibió solo la reforma y respondió con el término nuevo cuando se preguntaba por el viejo |
-| error de generación con el pasaje correcto | `st-023`, `st-027`, `st-030`, `st-037` | escala de vacaciones mal leída (21 días por 14); atribuye a la ley 26.994 lo que fijó la 27.077 (que estaba entregada); trata como ya ocurrida una derogación "a partir del 1/1/2027"; confunde el piso del 67% con la indemnización mínima |
+| error de generación con el pasaje correcto | `st-023`, `st-027`, `st-030`, `st-037` | escala de vacaciones mal leída (21 días por 14); atribuye a la ley 26.994 lo que fijó la 27.077 (que estaba entregada); trata como ya ocurrida una derogación "a partir del 1/1/2027"; confunde el piso del 67% (que es del tope de la base de cálculo) con la indemnización mínima |
 
 Con esa lectura, `retrieval` respondió bien **22 de 30** (0,73) en lugar de 17: **la contención
 subestima unos 17 puntos.** De las 8 restantes, 2 son abstenciones correctas, 2 son fallas de
@@ -777,7 +777,7 @@ sus reformas.
 - [x] Implementar la Etapa 4 y registrar su diseño antes de ver resultados (D-018).
 - [x] Primera corrida de la Etapa 4: problema de formato diagnosticado y corregido (D-019).
 - [x] Segunda corrida de `04_grounded_answers.ipynb` y lectura de resultados (D-020).
-- [ ] Verificar la revisión manual de D-020 contra los artículos gold.
+- [ ] Verificar la revisión manual de D-020 contra los artículos gold, en `revision_etapa_4.md`.
 
 ### Registro de ejecución en Colab · 2026-10-21
 
