@@ -4,7 +4,7 @@
 
 **Inicio del registro:** 2026-10-15
 
-**Última actualización:** 2026-10-27
+**Última actualización:** 2026-10-30
 
 Este archivo es continuo. Cada cambio relevante de corpus, representación, evaluación,
 recuperación, presupuesto o alcance debe quedar registrado con su evidencia y consecuencia.
@@ -601,6 +601,13 @@ instalación y descarga de `qwen3:8b`. Todas las llamadas quedan en `llm_cache/`
 modelos de la Etapa 3 y un servidor de Ollama simulado: el recuperador reproduce la Etapa 3 en las
 41 preguntas, la guarda salta y la corrida se reanuda sin repetir llamadas. Esos números no se
 reportan.
+
+**Corrección del 2026-10-30 (memoria).** La primera corrida en Colab se cayó por falta de RAM: el
+recuperador (`bge-m3`, reranker, matrices y BM25) seguía cargado cuando Ollama cargó `qwen3:8b`, y
+los dos juntos superan los ~13 GB de la VM. Como la Etapa 4 recupera las 41 preguntas una sola vez,
+al principio, ahora libera esos modelos (`Retriever.release_models`) antes de `llm.setup` e imprime
+la RAM libre en cada paso. No cambia ninguna decisión del diseño ni ningún resultado: la caída fue
+antes de puntuar.
 
 ## Uso de IA
 
